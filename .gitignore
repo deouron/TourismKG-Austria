@@ -1,1 +1,16 @@
-/One pager
+# ── Runtime dependencies (never commit these) ──────────────────────────────
+Project/jdk/                        # JDK 21 Temurin — 335 MB, install via README
+.venv/                      # Python virtual environment — recreate: make setup
+# ── Python cache ────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+# ── Jupyter checkpoints ─────────────────────────────────────────────────────
+.ipynb_checkpoints/
+# ── macOS ────────────────────────────────────────────────────────────────────
+.DS_Store
+# ── Editor ───────────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
