@@ -2,6 +2,7 @@
 ### A Knowledge Graph for Regional Tourism Analytics and Seasonality
 
 **Course:** [Knowledge Graphs (6 ECTS) — TU Wien, 2026S ](https://kg.dbai.tuwien.ac.at/kg-course/)
+
 **Author:** Dmitry Sidorov
 
 ---
