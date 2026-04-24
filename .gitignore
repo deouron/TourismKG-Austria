@@ -1,6 +1,14 @@
 # ── Runtime dependencies (never commit these) ──────────────────────────────
 Project/jdk/                        # JDK 21 Temurin — 335 MB, install via README
 .venv/                      # Python virtual environment — recreate: make setup
+# ── Fuseki binaries (too large, instruction in README) ─────────────────────
+Project/fuseki/apache-jena-fuseki-5.3.0/
+Project/fuseki/apache-jena-fuseki.tar.gz
+# fuseki/start_fuseki.sh is kept — it is a project script, not a binary
+# ── Data: raw downloads (reproducible from source URLs) ────────────────────
+# Uncomment the lines below if you want to exclude raw CSVs from git.
+# They are ~12 MB total and can be re-downloaded with: make download
+# data/raw/
 # ── Python cache ────────────────────────────────────────────────────────────
 __pycache__/
 *.py[cod]
@@ -14,3 +22,4 @@ __pycache__/
 .idea/
 .vscode/
 *.swp
+One pager/
