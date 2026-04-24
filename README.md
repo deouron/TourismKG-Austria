@@ -94,7 +94,7 @@ All data is published by **[Statistik Austria](https://www.statistik.at)** under
 
 ## Project structure
 
-Legend: `✓` = exists and working, `○` = planned
+Legend: `✓` = done and working · `○` = planned
 
 ```
 Project/
@@ -103,49 +103,57 @@ Project/
 │
 ├── data/
 │   ├── raw/
-│   │   ├── overnight_stays_by_accommodation/  ✓  5 CSV files — Dataset 1
-│   │   └── overnight_stays_by_origin/         ✓  5 CSV files — Dataset 2
+│   │   ├── overnight_stays_by_accommodation/  ✓  5 CSV files — Dataset 1 (78k rows)
+│   │   └── overnight_stays_by_origin/         ✓  5 CSV files — Dataset 2 (300k rows)
 │   └── processed/
-│       ├── kg_facts_2010_2024.csv             ✓  1 620 rows — raw fact table
-│       ├── kg_facts_clean.csv                 ✓  1 620 rows — validated, ready for KG
-│       ├── tourism_kg.ttl                     ✓  455 KB Turtle RDF — 9 791 triples
-│       ├── validation_report.txt              ✓  9/9 checks PASS, 0 errors
-│       ├── bundesland_lookup.csv              ✓  9 Bundesländer with NUTS codes
+│       ├── kg_facts_2010_2024.csv             ✓  1 620 rows — raw aggregated fact table
+│       ├── kg_facts_clean.csv                 ✓  1 620 rows — validated, 9/9 checks pass
+│       ├── tourism_kg.ttl                     ✓  455 KB Turtle RDF — 9 791 base triples
+│       ├── validation_report.txt              ✓  full ETL log, 0 errors, 0 warnings
+│       ├── bundesland_lookup.csv              ✓  9 Bundesländer with NUTS-2 codes
 │       ├── accommodation_type_lookup.csv      ✓  20 accommodation categories
 │       └── origin_country_lookup.csv          ✓  ~50 source countries
 │
 ├── docs/
-│   ├── data_sources.md                        ✓  URLs, licenses, column descriptions
-│   ├── mapping.md                             ✓  CSV columns → KG classes/properties
-│   ├── annual_totals.png                      ✓  chart: overnight stays 1973–2024
-│   ├── overnight_by_bundesland.png            ✓  chart: totals by region 2010–2024
-│   ├── seasonality_top5.png                   ✓  chart: monthly profiles top-5 regions
-│   ├── yoy_heatmap.png                        ✓  chart: year-over-year change heatmap
-│   ├── accommodation_share_2023.png           ✓  chart: accommodation type pie 2023
-│   ├── top_source_markets.png                 ✓  chart: top-10 origin countries
+│   ├── data_sources.md                        ✓  source URLs, licenses, column descriptions
+│   ├── mapping.md                             ✓  CSV columns → KG classes/properties/IRIs
+│   ├── explanation_traces.txt                 ✓  24 human-readable rule explanations
+│   ├── explanation_traces.json                ✓  same in JSON — ready for API use
+│   ├── annual_totals.png                      ✓  overnight stays 1973–2024 (with COVID dip)
+│   ├── overnight_by_bundesland.png            ✓  regional totals 2010–2024
+│   ├── seasonality_top5.png                   ✓  monthly seasonality profiles top-5
+│   ├── yoy_heatmap.png                        ✓  year-over-year % change heatmap
+│   ├── accommodation_share_2023.png           ✓  accommodation type distribution 2023
+│   ├── top_source_markets.png                 ✓  top-10 origin countries 2010–2024
 │   ├── data_model_comparison.md               ○  RDF vs. Property Graph vs. Relational
 │   ├── architecture.png                       ○  system diagram (LO5)
 │   └── reasoning_strategy.md                 ○  materialization approach (LO6)
 │
 ├── etl/
-│   ├── clean.py                               ✓  4 validation checks + cleaning
+│   ├── clean.py                               ✓  4 validation checks + cleaning + report
 │   └── load_kg.py                             ✓  Turtle generation + Fuseki HTTP upload
 │
-├── fuseki/
-│   ├── start_fuseki.sh                        ✓  one-command server start
-│   └── apache-jena-fuseki-5.3.0/             ✓  Fuseki 5.3.0 binaries
+├── rules/
+│   ├── rule_engine.py                         ✓  5 pure-Python rule functions (testable)
+│   ├── apply_rules.py                         ✓  runner: loads data, fires rules, INSERTs
+│   │                                             into Fuseki, prints summary table
+│   ├── explain.py                             ✓  explanation traces — text + JSON output
+│   └── tourism_rules.sparql                   ✓  5 SPARQL CONSTRUCT queries (documented)
 │
-├── jdk/                                       ✓  JDK 21 (Temurin) — required by Fuseki
+├── tests/
+│   └── test_rules.py                          ✓  11/11 unit tests PASSED
+│                                                 synthetic data, no Fuseki needed
 │
 ├── notebooks/
 │   ├── 01_data_exploration.ipynb              ✓  data overview + 6 charts + quality checks
+│   │                                             + preview of RDF triples
 │   └── final_report.ipynb                     ○  portfolio report + LO evidence table
 │
-├── rules/
-│   ├── tourism_rules.sparql                   ○  5 SPARQL CONSTRUCT rules
-│   ├── apply_rules.py                         ○  rule runner + materialisation
-│   ├── rules_doc.md                           ○  thresholds + rationale
-│   └── explain.py                             ○  explanation traces per derived fact
+├── fuseki/
+│   ├── start_fuseki.sh                        ✓  one-command server start
+│   └── apache-jena-fuseki-5.3.0/             ✓  Fuseki 5.3.0 binaries (excluded from git)
+│
+├── jdk/                                       ✓  JDK 21 Temurin (excluded from git)
 │
 ├── embeddings/
 │   ├── train_embeddings.py                    ○  TransE/RotatE via PyKEEN
@@ -157,11 +165,8 @@ Project/
 │   ├── query_catalog.sparql                   ○  8 parameterised SPARQL queries
 │   └── demo.ipynb                             ○  3 user story walkthroughs
 │
-├── evolution/
-│   └── update_kg.py                           ○  add new month → recompute derived facts
-│
-└── tests/
-    └── test_rules.py                          ○  ≥10 unit tests for rule logic
+└── evolution/
+    └── update_kg.py                           ○  add new month → recompute derived facts
 ```
 
 ---
