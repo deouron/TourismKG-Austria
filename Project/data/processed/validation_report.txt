@@ -1,0 +1,61 @@
+TourismKG Austria — ETL Validation Report
+Generated: 2026-04-24 23:34:25
+Input:     /Users/dasidorov03/Desktop/TU/Knowledge Graphs/Project/data/processed/kg_facts_2010_2024.csv
+          Loaded 1,620 rows from kg_facts_2010_2024.csv
+
+============================================================
+  DATASET OVERVIEW
+============================================================
+          Rows:              1,620
+          Bundesländer:      9
+          Years:             2010 – 2024
+          Total arrivals:        572,499,244
+          Total overnights:    1,989,422,192
+          Missing values:    0
+          
+          Rows per Bundesland:
+            W96-1  Burgenland <AT11>                     180 rows
+            W96-2  Carinthia <AT21>                      180 rows
+            W96-3  Lower Austria <AT12>                  180 rows
+            W96-4  Upper Austria <AT31>                  180 rows
+            W96-5  Salzburg <AT32>                       180 rows
+            W96-6  Styria <AT22>                         180 rows
+            W96-7  Tyrol <AT33>                          180 rows
+            W96-8  Vorarlberg <AT34>                     180 rows
+            W96-9  Vienna <AT13>                         180 rows
+
+============================================================
+  CHECK 1 — Duplicate keys (bundesland_code × year × month)
+============================================================
+  [PASS]  No duplicate keys found (1,620 rows total)
+
+============================================================
+  CHECK 2 — Negative numeric values
+============================================================
+  [PASS]  No negative values in 'arrivals'
+  [PASS]  No negative values in 'overnight_stays'
+
+============================================================
+  CHECK 3 — Completeness (all region × year × month combinations)
+============================================================
+  [PASS]  All 9 Bundesländer present: W96-1, W96-2, W96-3, W96-4, W96-5, W96-6, W96-7, W96-8, W96-9
+          Expected combinations: 1,620  |  Actual rows: 1,620
+  [PASS]  No missing region × year × month combinations
+
+============================================================
+  CHECK 4 — Type consistency
+============================================================
+  [PASS]  All bundesland_code values match expected pattern W96-[1-9]
+  [PASS]  'year' is integer, range [2010–2024]
+  [PASS]  'month' is integer, range [1–12]
+  [PASS]  'arrivals' is numeric — min=1,228, max=1,684,309
+  [PASS]  'overnight_stays' is numeric — min=5,074, max=8,312,284
+          
+Clean dataset saved → kg_facts_clean.csv  (1,620 rows)
+
+============================================================
+  SUMMARY
+============================================================
+  Errors:   0
+  Warnings: 0
+  Status:   CLEAN — ready for KG load

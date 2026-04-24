@@ -1,0 +1,13 @@
+pandas>=2.0
+requests>=2.31
+matplotlib>=3.8
+seaborn>=0.13
+jupyter>=1.0
+notebook>=7.0
+nbconvert>=7.0
+pykeen>=1.10
+torch>=2.0
+SPARQLWrapper>=2.0
+fastapi>=0.110
+uvicorn>=0.27
+pytest>=8.0
