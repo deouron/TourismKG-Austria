@@ -1,0 +1,222 @@
+TourismKG Austria — Explanation Traces
+Generated from: kg_facts_clean.csv (2010–2024)
+Total derived facts: 24
+
+──────────────────────────────────────────────────────────────
+  Region:     Burgenland (AT11)
+  Rule:       SeasonalRegion
+  Evidence:   avg peak-month share = 17.5% (over 15 years)
+              Recent examples:
+                2022 — August = 470,298 nights (16.0% of 2,933,997 annual)
+                2023 — August = 487,313 nights (15.5% of 3,146,013 annual)
+                2024 — August = 504,478 nights (15.3% of 3,287,021 annual)
+  Threshold:  avg peak-month share > 16%
+  Conclusion: tkg:isSeasonalRegion "true" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Carinthia (AT21)
+  Rule:       SeasonalRegion
+  Evidence:   avg peak-month share = 23.9% (over 15 years)
+              Recent examples:
+                2022 — August = 3,074,289 nights (23.9% of 12,846,239 annual)
+                2023 — August = 2,831,759 nights (21.5% of 13,179,668 annual)
+                2024 — August = 2,935,811 nights (22.3% of 13,138,793 annual)
+  Threshold:  avg peak-month share > 16%
+  Conclusion: tkg:isSeasonalRegion "true" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Salzburg (AT32)
+  Rule:       SeasonalRegion
+  Evidence:   avg peak-month share = 17.1% (over 15 years)
+              Recent examples:
+                2022 — August = 4,016,111 nights (14.9% of 27,012,474 annual)
+                2023 — February = 4,450,981 nights (14.8% of 30,133,487 annual)
+                2024 — February = 4,646,883 nights (15.4% of 30,176,484 annual)
+  Threshold:  avg peak-month share > 16%
+  Conclusion: tkg:isSeasonalRegion "true" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Tyrol (AT33)
+  Rule:       SeasonalRegion
+  Evidence:   avg peak-month share = 17.2% (over 15 years)
+              Recent examples:
+                2022 — August = 6,563,984 nights (14.7% of 44,800,225 annual)
+                2023 — February = 7,205,369 nights (14.9% of 48,407,048 annual)
+                2024 — February = 7,610,599 nights (15.5% of 49,169,174 annual)
+  Threshold:  avg peak-month share > 16%
+  Conclusion: tkg:isSeasonalRegion "true" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Vorarlberg (AT34)
+  Rule:       SeasonalRegion
+  Evidence:   avg peak-month share = 16.9% (over 15 years)
+              Recent examples:
+                2022 — August = 1,172,876 nights (13.7% of 8,537,369 annual)
+                2023 — February = 1,388,908 nights (15.0% of 9,285,276 annual)
+                2024 — February = 1,472,415 nights (15.5% of 9,497,681 annual)
+  Threshold:  avg peak-month share > 16%
+  Conclusion: tkg:isSeasonalRegion "true" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Salzburg (AT32)
+  Rule:       WinterPeak
+  Evidence:   winter (Dec+Jan+Feb) = 140,151,974 nights
+              summer (Jun+Jul+Aug) = 125,520,448 nights
+              winter/summer ratio  = 1.117
+              peak month in 2024: February = 4,646,883 nights
+  Threshold:  sum(Dec+Jan+Feb) / sum(Jun+Jul+Aug) > 1.0
+  Conclusion: tkg:hasPeakSeason "winter" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Tyrol (AT33)
+  Rule:       WinterPeak
+  Evidence:   winter (Dec+Jan+Feb) = 241,037,670 nights
+              summer (Jun+Jul+Aug) = 201,781,423 nights
+              winter/summer ratio  = 1.195
+              peak month in 2024: February = 7,610,599 nights
+  Threshold:  sum(Dec+Jan+Feb) / sum(Jun+Jul+Aug) > 1.0
+  Conclusion: tkg:hasPeakSeason "winter" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Vorarlberg (AT34)
+  Rule:       WinterPeak
+  Evidence:   winter (Dec+Jan+Feb) = 44,512,438 nights
+              summer (Jun+Jul+Aug) = 37,149,731 nights
+              winter/summer ratio  = 1.198
+              peak month in 2024: February = 1,472,415 nights
+  Threshold:  sum(Dec+Jan+Feb) / sum(Jun+Jul+Aug) > 1.0
+  Conclusion: tkg:hasPeakSeason "winter" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Burgenland (AT11)
+  Rule:       SummerPeak
+  Evidence:   summer (Jun+Jul+Aug) = 18,909,266 nights
+              winter (Dec+Jan+Feb) = 5,842,694 nights
+              summer/winter ratio  = 3.236
+              peak month in 2024: August = 504,478 nights
+  Threshold:  sum(Jun+Jul+Aug) / sum(Dec+Jan+Feb) > 1.0
+  Conclusion: tkg:hasPeakSeason "summer" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Carinthia (AT21)
+  Rule:       SummerPeak
+  Evidence:   summer (Jun+Jul+Aug) = 104,028,280 nights
+              winter (Dec+Jan+Feb) = 32,197,986 nights
+              summer/winter ratio  = 3.231
+              peak month in 2024: August = 2,935,811 nights
+  Threshold:  sum(Jun+Jul+Aug) / sum(Dec+Jan+Feb) > 1.0
+  Conclusion: tkg:hasPeakSeason "summer" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Lower Austria (AT12)
+  Rule:       SummerPeak
+  Evidence:   summer (Jun+Jul+Aug) = 34,349,319 nights
+              winter (Dec+Jan+Feb) = 17,515,392 nights
+              summer/winter ratio  = 1.961
+              peak month in 2024: August = 962,904 nights
+  Threshold:  sum(Jun+Jul+Aug) / sum(Dec+Jan+Feb) > 1.0
+  Conclusion: tkg:hasPeakSeason "summer" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Upper Austria (AT31)
+  Rule:       SummerPeak
+  Evidence:   summer (Jun+Jul+Aug) = 43,480,472 nights
+              winter (Dec+Jan+Feb) = 19,798,923 nights
+              summer/winter ratio  = 2.196
+              peak month in 2024: August = 1,264,889 nights
+  Threshold:  sum(Jun+Jul+Aug) / sum(Dec+Jan+Feb) > 1.0
+  Conclusion: tkg:hasPeakSeason "summer" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Styria (AT22)
+  Rule:       SummerPeak
+  Evidence:   summer (Jun+Jul+Aug) = 63,095,521 nights
+              winter (Dec+Jan+Feb) = 46,375,059 nights
+              summer/winter ratio  = 1.361
+              peak month in 2024: August = 1,950,567 nights
+  Threshold:  sum(Jun+Jul+Aug) / sum(Dec+Jan+Feb) > 1.0
+  Conclusion: tkg:hasPeakSeason "summer" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Vienna (AT13)
+  Rule:       SummerPeak
+  Evidence:   summer (Jun+Jul+Aug) = 58,551,166 nights
+              winter (Dec+Jan+Feb) = 39,925,049 nights
+              summer/winter ratio  = 1.467
+              peak month in 2024: December = 2,002,880 nights
+  Threshold:  sum(Jun+Jul+Aug) / sum(Dec+Jan+Feb) > 1.0
+  Conclusion: tkg:hasPeakSeason "summer" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Lower Austria (AT12)
+  Rule:       GrowthHotspot
+  Evidence:   2 consecutive years with YoY > 10%:
+                2022 — YoY = +32.0%
+                2023 — YoY = +11.2%
+  Threshold:  YoY growth > 10% for >= 2 consecutive years
+  Conclusion: tkg:isGrowthHotspot "true" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Salzburg (AT32)
+  Rule:       GrowthHotspot
+  Evidence:   2 consecutive years with YoY > 10%:
+                2022 — YoY = +93.2%
+                2023 — YoY = +11.6%
+  Threshold:  YoY growth > 10% for >= 2 consecutive years
+  Conclusion: tkg:isGrowthHotspot "true" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Vienna (AT13)
+  Rule:       GrowthHotspot
+  Evidence:   2 consecutive years with YoY > 10%:
+                2022 — YoY = +164.3%
+                2023 — YoY = +30.7%
+  Threshold:  YoY growth > 10% for >= 2 consecutive years
+  Conclusion: tkg:isGrowthHotspot "true" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Carinthia (AT21)
+  Rule:       CapacityPressure
+  Evidence:   peak month = Aug
+              avg peak-month nights = 2,967,165
+              bed capacity          = 95,000
+              nights / bed          = 31.2
+  Threshold:  avg peak-month nights / bed capacity > 15.0
+  Conclusion: tkg:hasCapacityPressure "high" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Upper Austria (AT31)
+  Rule:       CapacityPressure
+  Evidence:   peak month = Aug
+              avg peak-month nights = 1,138,148
+              bed capacity          = 65,000
+              nights / bed          = 17.5
+  Threshold:  avg peak-month nights / bed capacity > 15.0
+  Conclusion: tkg:hasCapacityPressure "high" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Salzburg (AT32)
+  Rule:       CapacityPressure
+  Evidence:   peak month = Feb
+              avg peak-month nights = 3,964,416
+              bed capacity          = 175,000
+              nights / bed          = 22.6
+  Threshold:  avg peak-month nights / bed capacity > 15.0
+  Conclusion: tkg:hasCapacityPressure "high" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Styria (AT22)
+  Rule:       CapacityPressure
+  Evidence:   peak month = Aug
+              avg peak-month nights = 1,728,971
+              bed capacity          = 90,000
+              nights / bed          = 19.2
+  Threshold:  avg peak-month nights / bed capacity > 15.0
+  Conclusion: tkg:hasCapacityPressure "high" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Tyrol (AT33)
+  Rule:       CapacityPressure
+  Evidence:   peak month = Feb
+              avg peak-month nights = 6,787,312
+              bed capacity          = 320,000
+              nights / bed          = 21.2
+  Threshold:  avg peak-month nights / bed capacity > 15.0
+  Conclusion: tkg:hasCapacityPressure "high" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Vorarlberg (AT34)
+  Rule:       CapacityPressure
+  Evidence:   peak month = Feb
+              avg peak-month nights = 1,276,821
+              bed capacity          = 65,000
+              nights / bed          = 19.6
+  Threshold:  avg peak-month nights / bed capacity > 15.0
+  Conclusion: tkg:hasCapacityPressure "high" → DERIVED
+──────────────────────────────────────────────────────────────
+  Region:     Vienna (AT13)
+  Rule:       CapacityPressure
+  Evidence:   peak month = Aug
+              avg peak-month nights = 1,421,222
+              bed capacity          = 85,000
+              nights / bed          = 16.7
+  Threshold:  avg peak-month nights / bed capacity > 15.0
+  Conclusion: tkg:hasCapacityPressure "high" → DERIVED

@@ -20,20 +20,20 @@ The project demonstrates the full KG lifecycle: **creation → reasoning → evo
 
 ---
 
-## Learning Outcomes covered
+## Learning Outcomes — evidence table
 
-| LO | Topic | Key artifact |
-|----|-------|--------------|
-| LO1 | KG Embeddings | `embeddings/` — TransE/RotatE via PyKEEN, top-5 similar regions |
-| LO2 | Logical knowledge | `rules/` — 5 SPARQL CONSTRUCT rules + explanation traces + unit tests |
-| LO4 | Data model comparison | `docs/data_model_comparison.md` — RDF vs. Property Graph vs. Relational |
-| LO5 | KG Architecture | `docs/architecture.png` — ETL → Fuseki → Rules → Embeddings → API |
-| LO6 | Scalable reasoning | Materialization strategy in `docs/reasoning_strategy.md` |
-| LO7 | KG Creation | `etl/` — full pipeline with validation report and data dictionary |
-| LO8 | KG Evolution | `evolution/update_kg.py` — incremental monthly update demo |
-| LO9 | Real-world application | Tourism analytics use cases, stakeholder scenarios |
-| LO11 | Services | `service/api.py` (FastAPI) + parameterised SPARQL query catalog |
-| LO12 | KG × ML × AI | Rules produce labels → embeddings encode them → service exposes both |
+| LO | Topic | Status | Key artifact |
+|----|-------|--------|--------------|
+| **LO2** | Logical knowledge | ✅ **Exceed** | `rules/` — 5 rules, 24 derived triples, explanation traces, 11 tests |
+| **LO7** | KG Creation | ✅ **Exceed** | `etl/` — validated pipeline, mapping doc, 9 791 triples loaded |
+| LO1 | KG Embeddings | ○ planned | `embeddings/` — PyKEEN TransE, top-5 similar regions |
+| LO4 | Data model comparison | ○ planned | `docs/data_model_comparison.md` |
+| LO5 | KG Architecture | ○ planned | `docs/architecture.png` |
+| LO6 | Scalable reasoning | ○ planned | `docs/reasoning_strategy.md` |
+| LO8 | KG Evolution | ○ planned | `evolution/update_kg.py` |
+| LO9 | Real-world application | 🔶 partial | motivation in README + use cases in `service/demo.ipynb` |
+| LO11 | Services | ○ planned | `service/api.py` + SPARQL query catalog |
+| LO12 | KG × ML × AI | ○ planned | rules → embeddings → service connection |
 
 ---
 
@@ -180,15 +180,214 @@ Project/
 | Mapping documented | ✓ Done | `docs/mapping.md` |
 | Data exploration notebook executed | ✓ Done | `notebooks/01_data_exploration.ipynb` + 6 charts |
 
+### Phase 2 complete: Logic rules + explainability (LO2)
+
+| Step | Status | Output |
+|------|--------|--------|
+| 5 rule functions in Python | ✓ Done | `rules/rule_engine.py` |
+| Rules runner — applies rules, inserts into Fuseki | ✓ Done | `rules/apply_rules.py` |
+| Explanation traces — text + JSON | ✓ Done | `docs/explanation_traces.txt` / `.json` |
+| SPARQL CONSTRUCT queries | ✓ Done | `rules/tourism_rules.sparql` |
+| Unit tests — 11/11 passed | ✓ Done | `tests/test_rules.py` |
+| 24 derived triples in KG | ✓ Done | verified in Fuseki |
+
 ### Coming next
 
 | Phase | Topic | LO |
 |-------|-------|----|
-| Phase 2 | Logic rules + explanation traces | LO2 |
 | Phase 3 | SPARQL service + FastAPI | LO11, LO5 |
 | Phase 4 | KG embeddings + similar regions | LO1, LO12 |
 | Phase 5 | KG evolution — monthly update | LO8, LO6 |
 | Phase 6 | Final report + LO evidence table | all |
+
+---
+
+## Logic rules — design and results (LO2)
+
+The rules engine derives new facts from the raw observation data and materialises them as RDF triples directly in the KG. Every derived fact is accompanied by a full explanation trace showing the input values and the threshold that was crossed.
+
+### Five rules
+
+| # | Rule | Logic | Threshold | Fires for |
+|---|------|-------|-----------|-----------|
+| 1 | `SeasonalRegion` | avg(peak-month / annual) across 15 years | > 16 % | Carinthia, Tyrol, Salzburg, Vorarlberg, Burgenland |
+| 2 | `WinterPeak` | sum(Dec+Jan+Feb) vs sum(Jun+Jul+Aug) | winter > summer | Tyrol, Salzburg, Vorarlberg |
+| 3 | `SummerPeak` | sum(Jun+Jul+Aug) vs sum(Dec+Jan+Feb) | summer > winter | Carinthia, Burgenland, Styria, Lower/Upper Austria, Vienna |
+| 4 | `GrowthHotspot` | consecutive YoY growth | > 10 % for ≥ 2 years | Lower Austria, Salzburg, Vienna (2022–2023 recovery) |
+| 5 | `CapacityPressure` | avg peak-month nights / bed capacity | ratio > 15 | Carinthia, Tyrol, Salzburg, Vorarlberg, Styria, Upper Austria, Vienna |
+
+**Total derived triples added to KG: 24**
+
+---
+
+### How to run the rules
+
+```bash
+# Terminal 1 — Fuseki must be running
+bash Project/fuseki/start_fuseki.sh
+
+# Terminal 2
+cd Project && source .venv/bin/activate
+
+# Step 1: Load base KG (9 791 triples)
+make load_kg
+
+# Step 2: Apply rules (adds 24 derived triples)
+python rules/apply_rules.py
+
+# Step 3: View explanation traces
+python rules/explain.py
+
+# Run unit tests (no Fuseki needed)
+python -m pytest tests/test_rules.py -v
+```
+
+---
+
+### Rule results — full output
+
+```
+Rule                  Fired  Regions
+CapacityPressure          7  Carinthia, Upper Austria, Salzburg, Styria,
+                              Tyrol, Vorarlberg, Vienna
+GrowthHotspot             3  Lower Austria, Salzburg, Vienna
+SeasonalRegion            5  Burgenland, Carinthia, Salzburg, Tyrol, Vorarlberg
+SummerPeak                6  Burgenland, Carinthia, Lower Austria,
+                              Upper Austria, Styria, Vienna
+WinterPeak                3  Salzburg, Tyrol, Vorarlberg
+─────────────────────────────────────────────────────────────
+TOTAL                    24
+```
+
+---
+
+### Explanation traces — selected examples
+
+Every derived fact has a full trace. Full output in `docs/explanation_traces.txt`.
+
+**WinterPeak — Tyrol:**
+```
+Region:     Tyrol (AT33)
+Rule:       WinterPeak
+Evidence:   winter (Dec+Jan+Feb) = 241,037,670 nights
+            summer (Jun+Jul+Aug) = 201,781,423 nights
+            winter/summer ratio  = 1.195
+            peak month in 2024: February = 7,610,599 nights
+Threshold:  sum(Dec+Jan+Feb) / sum(Jun+Jul+Aug) > 1.0
+Conclusion: tkg:hasPeakSeason "winter" → DERIVED
+```
+
+**SeasonalRegion — Carinthia:**
+```
+Region:     Carinthia (AT21)
+Rule:       SeasonalRegion
+Evidence:   avg peak-month share = 23.9% (over 15 years)
+            Recent examples:
+              2022 — August = 3,074,289 nights (23.9% of 12,846,239 annual)
+              2023 — August = 2,831,759 nights (21.5% of 13,179,668 annual)
+              2024 — August = 2,935,811 nights (22.3% of 13,138,793 annual)
+Threshold:  avg peak-month share > 16%
+Conclusion: tkg:isSeasonalRegion "true" → DERIVED
+```
+
+**GrowthHotspot — Vienna:**
+```
+Region:     Vienna (AT13)
+Rule:       GrowthHotspot
+Evidence:   2 consecutive years with YoY > 10%:
+              2022 — YoY = +164.3%  (post-COVID city tourism recovery)
+              2023 — YoY = +30.7%
+Threshold:  YoY growth > 10% for >= 2 consecutive years
+Conclusion: tkg:isGrowthHotspot "true" → DERIVED
+```
+
+**CapacityPressure — Carinthia:**
+```
+Region:     Carinthia (AT21)
+Rule:       CapacityPressure
+Evidence:   peak month = Aug
+            avg peak-month nights = 2,967,165
+            bed capacity          = 95,000
+            nights / bed          = 31.2   ← highest in Austria
+Threshold:  avg peak-month nights / bed capacity > 15.0
+Conclusion: tkg:hasCapacityPressure "high" → DERIVED
+```
+
+---
+
+### Unit tests — 11/11 passed
+
+```
+tests/test_rules.py::test_seasonal_region_fires                    PASSED
+tests/test_rules.py::test_seasonal_region_no_fire_flat             PASSED
+tests/test_rules.py::test_winter_peak_fires                        PASSED
+tests/test_rules.py::test_winter_peak_no_fire_for_summer           PASSED
+tests/test_rules.py::test_summer_peak_fires                        PASSED
+tests/test_rules.py::test_growth_hotspot_fires                     PASSED
+tests/test_rules.py::test_growth_hotspot_no_fire_single_year       PASSED
+tests/test_rules.py::test_capacity_pressure_fires                  PASSED
+tests/test_rules.py::test_capacity_pressure_no_fire_large_capacity PASSED
+tests/test_rules.py::test_run_all_rules_returns_expected_rule_names PASSED
+tests/test_rules.py::test_evidence_fields_present                  PASSED
+
+11 passed in 0.33s
+```
+
+Each test uses a **synthetic DataFrame** with known values — no Fuseki, no external data, fully deterministic. Tests verify both positive cases (rule fires) and negative cases (rule does not fire when conditions are not met).
+
+---
+
+### What the derived labels enable
+
+After rule execution, the KG can answer questions that were impossible on raw data alone:
+
+```sparql
+# Which regions have a winter peak AND high capacity pressure?
+PREFIX tkg: <http://tourismkg.at/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?label WHERE {
+  ?r tkg:hasPeakSeason ?ps ; tkg:hasCapacityPressure ?cp ; rdfs:label ?label .
+  FILTER(STR(?ps) = "winter") FILTER(STR(?cp) = "high")
+}
+```
+
+```
+→ Tyrol        (winter/summer ratio 1.195, nights/bed 21.2)
+→ Salzburg     (winter/summer ratio 1.117, nights/bed 22.6)
+→ Vorarlberg   (winter/summer ratio 1.198, nights/bed 19.6)
+```
+
+```sparql
+# Which regions are growth hotspots with a summer peak?
+SELECT ?label WHERE {
+  ?r tkg:isGrowthHotspot ?gh ; tkg:hasPeakSeason ?ps ; rdfs:label ?label .
+  FILTER(STR(?gh) = "true") FILTER(STR(?ps) = "summer")
+}
+```
+
+```
+→ Vienna         (YoY 2022: +164%, 2023: +31% — post-COVID city recovery)
+→ Lower Austria  (YoY 2022: +32%,  2023: +11%)
+```
+
+```sparql
+# All seasonal regions with their peak season label
+SELECT ?label ?peak WHERE {
+  ?r tkg:isSeasonalRegion ?s ; tkg:hasPeakSeason ?peak ; rdfs:label ?label .
+  FILTER(STR(?s) = "true")
+} ORDER BY ?label
+```
+
+```
+→ Burgenland   summer   (peak-month share 17.5%, ratio 3.24×)
+→ Carinthia    summer   (peak-month share 23.9%, ratio 3.23× — most seasonal)
+→ Salzburg     winter   (peak-month share 17.1%, Feb peak)
+→ Tyrol        winter   (peak-month share 17.2%, Feb peak)
+→ Vorarlberg   winter   (peak-month share 16.9%, Feb peak)
+```
+
+These cross-property queries are only possible because the derived triples exist as **first-class facts in the KG** — not as computed columns in a temporary view. A SQL JOIN across four tables would be needed to reproduce the same result without the KG.
 
 ---
 

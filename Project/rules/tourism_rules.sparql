@@ -1,0 +1,187 @@
+# ============================================================
+# TourismKG Austria — SPARQL CONSTRUCT Rules
+# ============================================================
+# These queries materialise derived properties on tkg:Region
+# entities. Run each block in Fuseki UI or via apply_rules.py.
+#
+# Prefixes used in all queries:
+#   tkg:  <http://tourismkg.at/ontology#>
+#   data: <http://tourismkg.at/data#>
+#   xsd:  <http://www.w3.org/2001/XMLSchema#>
+# ============================================================
+
+
+# ── RULE 1: SeasonalRegion ──────────────────────────────────
+# A region is seasonal if its average peak-month share
+# across all years exceeds 16% of the annual total.
+# Threshold: avg(max_monthly / annual) > 0.16
+# Fires for: Carinthia, Tyrol, Salzburg, Vorarlberg,
+#            Upper Austria, Burgenland
+
+CONSTRUCT {
+  ?region tkg:isSeasonalRegion "true"^^xsd:boolean .
+}
+WHERE {
+  {
+    SELECT ?region (AVG(?share) AS ?avg_share) WHERE {
+      {
+        SELECT ?region ?year
+               (MAX(xsd:integer(?o)) AS ?peak_month)
+               (SUM(xsd:integer(?o)) AS ?annual_total)
+        WHERE {
+          ?obs a tkg:Observation ;
+               tkg:forRegion ?region ;
+               tkg:inYear    ?year ;
+               tkg:hasOvernightStays ?o .
+        }
+        GROUP BY ?region ?year
+      }
+      BIND(xsd:double(?peak_month) / xsd:double(?annual_total) AS ?share)
+    }
+    GROUP BY ?region
+  }
+  FILTER(?avg_share > 0.16)
+}
+
+
+# ── RULE 2: WinterPeak ─────────────────────────────────────
+# A region has a winter peak if the sum of overnight stays
+# in Dec/Jan/Feb exceeds the sum in Jun/Jul/Aug.
+# Threshold: sum(months 12,1,2) > sum(months 6,7,8)
+# Fires for: Tyrol, Salzburg, Vorarlberg
+
+CONSTRUCT {
+  ?region tkg:hasPeakSeason "winter"^^xsd:string .
+}
+WHERE {
+  {
+    SELECT ?region (SUM(xsd:integer(?o)) AS ?winter_nights)
+    WHERE {
+      ?obs a tkg:Observation ;
+           tkg:forRegion ?region ;
+           tkg:inMonth   ?m ;
+           tkg:hasOvernightStays ?o .
+      FILTER(xsd:integer(?m) IN (12, 1, 2))
+    }
+    GROUP BY ?region
+  }
+  {
+    SELECT ?region (SUM(xsd:integer(?o)) AS ?summer_nights)
+    WHERE {
+      ?obs a tkg:Observation ;
+           tkg:forRegion ?region ;
+           tkg:inMonth   ?m ;
+           tkg:hasOvernightStays ?o .
+      FILTER(xsd:integer(?m) IN (6, 7, 8))
+    }
+    GROUP BY ?region
+  }
+  FILTER(?winter_nights > ?summer_nights)
+  FILTER NOT EXISTS { ?region tkg:hasPeakSeason ?any . }
+}
+
+
+# ── RULE 3: SummerPeak ─────────────────────────────────────
+# A region has a summer peak if the sum of overnight stays
+# in Jun/Jul/Aug exceeds the sum in Dec/Jan/Feb.
+# Threshold: sum(months 6,7,8) > sum(months 12,1,2)
+# Fires for: Carinthia, Burgenland, Styria, Lower Austria,
+#            Upper Austria, Vienna
+
+CONSTRUCT {
+  ?region tkg:hasPeakSeason "summer"^^xsd:string .
+}
+WHERE {
+  {
+    SELECT ?region (SUM(xsd:integer(?o)) AS ?summer_nights)
+    WHERE {
+      ?obs a tkg:Observation ;
+           tkg:forRegion ?region ;
+           tkg:inMonth   ?m ;
+           tkg:hasOvernightStays ?o .
+      FILTER(xsd:integer(?m) IN (6, 7, 8))
+    }
+    GROUP BY ?region
+  }
+  {
+    SELECT ?region (SUM(xsd:integer(?o)) AS ?winter_nights)
+    WHERE {
+      ?obs a tkg:Observation ;
+           tkg:forRegion ?region ;
+           tkg:inMonth   ?m ;
+           tkg:hasOvernightStays ?o .
+      FILTER(xsd:integer(?m) IN (12, 1, 2))
+    }
+    GROUP BY ?region
+  }
+  FILTER(?summer_nights > ?winter_nights)
+  FILTER NOT EXISTS { ?region tkg:hasPeakSeason ?any . }
+}
+
+
+# ── RULE 4: GrowthHotspot ──────────────────────────────────
+# NOTE: This rule requires detecting consecutive years of
+# growth, which is not expressible in a single SPARQL query.
+# It is computed in Python (rules/apply_rules.py) and the
+# result is materialised via SPARQL INSERT DATA.
+#
+# Logic: annual_total(year) / annual_total(year-1) > 1.10
+#        for >= 2 consecutive years
+# Fires for: Lower Austria (2022+2023),
+#            Salzburg (2022+2023), Vienna (2022+2023)
+#
+# Equivalent SPARQL fragment (for documentation):
+
+# SELECT ?region ?year ?prev_year
+#        (xsd:double(?curr) / xsd:double(?prev) - 1 AS ?yoy_growth)
+# WHERE {
+#   {
+#     SELECT ?region ?year (SUM(xsd:integer(?o)) AS ?curr) WHERE {
+#       ?obs a tkg:Observation ; tkg:forRegion ?region ;
+#            tkg:inYear ?year ; tkg:hasOvernightStays ?o .
+#     } GROUP BY ?region ?year
+#   }
+#   {
+#     SELECT ?region ?prev_year (SUM(xsd:integer(?o)) AS ?prev) WHERE {
+#       ?obs a tkg:Observation ; tkg:forRegion ?region ;
+#            tkg:inYear ?prev_year ; tkg:hasOvernightStays ?o .
+#     } GROUP BY ?region ?prev_year
+#   }
+#   FILTER(xsd:integer(?year) = xsd:integer(?prev_year) + 1)
+#   FILTER(xsd:double(?curr) / xsd:double(?prev) > 1.10)
+# }
+
+
+# ── RULE 5: CapacityPressure ────────────────────────────────
+# A region has high capacity pressure if its average
+# peak-month overnight stays divided by bed capacity > 15.
+# Bed capacity is stored as tkg:hasBedCapacity on Region.
+# Threshold: avg_peak_nights / beds > 15
+# Fires for: Tyrol, Salzburg (alpine regions with high
+#            seasonal concentration relative to capacity)
+
+CONSTRUCT {
+  ?region tkg:hasCapacityPressure "high"^^xsd:string .
+}
+WHERE {
+  {
+    SELECT ?region (MAX(xsd:integer(?avg_n)) AS ?peak_avg)
+    WHERE {
+      {
+        SELECT ?region ?month (AVG(xsd:integer(?o)) AS ?avg_n)
+        WHERE {
+          ?obs a tkg:Observation ;
+               tkg:forRegion ?region ;
+               tkg:inMonth   ?month ;
+               tkg:hasOvernightStays ?o .
+        }
+        GROUP BY ?region ?month
+      }
+    }
+    GROUP BY ?region
+  }
+  ?region tkg:hasBedCapacity ?beds .
+  BIND(xsd:double(?peak_avg) / xsd:double(?beds) AS ?ratio)
+  FILTER(?ratio > 15.0)
+  FILTER NOT EXISTS { ?region tkg:hasCapacityPressure ?any . }
+}

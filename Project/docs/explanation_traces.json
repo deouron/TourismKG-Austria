@@ -1,0 +1,385 @@
+[
+  {
+    "region_code": "W96-1",
+    "region_label": "Burgenland",
+    "nuts": "AT11",
+    "rule": "SeasonalRegion",
+    "property": "tkg:isSeasonalRegion",
+    "value": "true",
+    "evidence": {
+      "avg_peak_month_share": 0.1747,
+      "years_analysed": 15
+    },
+    "threshold": "avg peak-month share > 16%"
+  },
+  {
+    "region_code": "W96-2",
+    "region_label": "Carinthia",
+    "nuts": "AT21",
+    "rule": "SeasonalRegion",
+    "property": "tkg:isSeasonalRegion",
+    "value": "true",
+    "evidence": {
+      "avg_peak_month_share": 0.2394,
+      "years_analysed": 15
+    },
+    "threshold": "avg peak-month share > 16%"
+  },
+  {
+    "region_code": "W96-5",
+    "region_label": "Salzburg",
+    "nuts": "AT32",
+    "rule": "SeasonalRegion",
+    "property": "tkg:isSeasonalRegion",
+    "value": "true",
+    "evidence": {
+      "avg_peak_month_share": 0.1707,
+      "years_analysed": 15
+    },
+    "threshold": "avg peak-month share > 16%"
+  },
+  {
+    "region_code": "W96-7",
+    "region_label": "Tyrol",
+    "nuts": "AT33",
+    "rule": "SeasonalRegion",
+    "property": "tkg:isSeasonalRegion",
+    "value": "true",
+    "evidence": {
+      "avg_peak_month_share": 0.1715,
+      "years_analysed": 15
+    },
+    "threshold": "avg peak-month share > 16%"
+  },
+  {
+    "region_code": "W96-8",
+    "region_label": "Vorarlberg",
+    "nuts": "AT34",
+    "rule": "SeasonalRegion",
+    "property": "tkg:isSeasonalRegion",
+    "value": "true",
+    "evidence": {
+      "avg_peak_month_share": 0.1685,
+      "years_analysed": 15
+    },
+    "threshold": "avg peak-month share > 16%"
+  },
+  {
+    "region_code": "W96-5",
+    "region_label": "Salzburg",
+    "nuts": "AT32",
+    "rule": "WinterPeak",
+    "property": "tkg:hasPeakSeason",
+    "value": "winter",
+    "evidence": {
+      "winter_total": 140151974,
+      "summer_total": 125520448,
+      "winter_summer_ratio": 1.117,
+      "winter_months": "Dec, Jan, Feb",
+      "summer_months": "Jun, Jul, Aug"
+    },
+    "threshold": "sum(Dec+Jan+Feb) / sum(Jun+Jul+Aug) > 1.0"
+  },
+  {
+    "region_code": "W96-7",
+    "region_label": "Tyrol",
+    "nuts": "AT33",
+    "rule": "WinterPeak",
+    "property": "tkg:hasPeakSeason",
+    "value": "winter",
+    "evidence": {
+      "winter_total": 241037670,
+      "summer_total": 201781423,
+      "winter_summer_ratio": 1.195,
+      "winter_months": "Dec, Jan, Feb",
+      "summer_months": "Jun, Jul, Aug"
+    },
+    "threshold": "sum(Dec+Jan+Feb) / sum(Jun+Jul+Aug) > 1.0"
+  },
+  {
+    "region_code": "W96-8",
+    "region_label": "Vorarlberg",
+    "nuts": "AT34",
+    "rule": "WinterPeak",
+    "property": "tkg:hasPeakSeason",
+    "value": "winter",
+    "evidence": {
+      "winter_total": 44512438,
+      "summer_total": 37149731,
+      "winter_summer_ratio": 1.198,
+      "winter_months": "Dec, Jan, Feb",
+      "summer_months": "Jun, Jul, Aug"
+    },
+    "threshold": "sum(Dec+Jan+Feb) / sum(Jun+Jul+Aug) > 1.0"
+  },
+  {
+    "region_code": "W96-1",
+    "region_label": "Burgenland",
+    "nuts": "AT11",
+    "rule": "SummerPeak",
+    "property": "tkg:hasPeakSeason",
+    "value": "summer",
+    "evidence": {
+      "summer_total": 18909266,
+      "winter_total": 5842694,
+      "summer_winter_ratio": 3.236,
+      "summer_months": "Jun, Jul, Aug",
+      "winter_months": "Dec, Jan, Feb"
+    },
+    "threshold": "sum(Jun+Jul+Aug) / sum(Dec+Jan+Feb) > 1.0"
+  },
+  {
+    "region_code": "W96-2",
+    "region_label": "Carinthia",
+    "nuts": "AT21",
+    "rule": "SummerPeak",
+    "property": "tkg:hasPeakSeason",
+    "value": "summer",
+    "evidence": {
+      "summer_total": 104028280,
+      "winter_total": 32197986,
+      "summer_winter_ratio": 3.231,
+      "summer_months": "Jun, Jul, Aug",
+      "winter_months": "Dec, Jan, Feb"
+    },
+    "threshold": "sum(Jun+Jul+Aug) / sum(Dec+Jan+Feb) > 1.0"
+  },
+  {
+    "region_code": "W96-3",
+    "region_label": "Lower Austria",
+    "nuts": "AT12",
+    "rule": "SummerPeak",
+    "property": "tkg:hasPeakSeason",
+    "value": "summer",
+    "evidence": {
+      "summer_total": 34349319,
+      "winter_total": 17515392,
+      "summer_winter_ratio": 1.961,
+      "summer_months": "Jun, Jul, Aug",
+      "winter_months": "Dec, Jan, Feb"
+    },
+    "threshold": "sum(Jun+Jul+Aug) / sum(Dec+Jan+Feb) > 1.0"
+  },
+  {
+    "region_code": "W96-4",
+    "region_label": "Upper Austria",
+    "nuts": "AT31",
+    "rule": "SummerPeak",
+    "property": "tkg:hasPeakSeason",
+    "value": "summer",
+    "evidence": {
+      "summer_total": 43480472,
+      "winter_total": 19798923,
+      "summer_winter_ratio": 2.196,
+      "summer_months": "Jun, Jul, Aug",
+      "winter_months": "Dec, Jan, Feb"
+    },
+    "threshold": "sum(Jun+Jul+Aug) / sum(Dec+Jan+Feb) > 1.0"
+  },
+  {
+    "region_code": "W96-6",
+    "region_label": "Styria",
+    "nuts": "AT22",
+    "rule": "SummerPeak",
+    "property": "tkg:hasPeakSeason",
+    "value": "summer",
+    "evidence": {
+      "summer_total": 63095521,
+      "winter_total": 46375059,
+      "summer_winter_ratio": 1.361,
+      "summer_months": "Jun, Jul, Aug",
+      "winter_months": "Dec, Jan, Feb"
+    },
+    "threshold": "sum(Jun+Jul+Aug) / sum(Dec+Jan+Feb) > 1.0"
+  },
+  {
+    "region_code": "W96-9",
+    "region_label": "Vienna",
+    "nuts": "AT13",
+    "rule": "SummerPeak",
+    "property": "tkg:hasPeakSeason",
+    "value": "summer",
+    "evidence": {
+      "summer_total": 58551166,
+      "winter_total": 39925049,
+      "summer_winter_ratio": 1.467,
+      "summer_months": "Jun, Jul, Aug",
+      "winter_months": "Dec, Jan, Feb"
+    },
+    "threshold": "sum(Jun+Jul+Aug) / sum(Dec+Jan+Feb) > 1.0"
+  },
+  {
+    "region_code": "W96-3",
+    "region_label": "Lower Austria",
+    "nuts": "AT12",
+    "rule": "GrowthHotspot",
+    "property": "tkg:isGrowthHotspot",
+    "value": "true",
+    "evidence": {
+      "consecutive_growth_years": 2,
+      "best_run": [
+        {
+          "year": 2022,
+          "yoy_pct": 32.0
+        },
+        {
+          "year": 2023,
+          "yoy_pct": 11.2
+        }
+      ],
+      "threshold_pct": 10.0
+    },
+    "threshold": "YoY growth > 10% for >= 2 consecutive years"
+  },
+  {
+    "region_code": "W96-5",
+    "region_label": "Salzburg",
+    "nuts": "AT32",
+    "rule": "GrowthHotspot",
+    "property": "tkg:isGrowthHotspot",
+    "value": "true",
+    "evidence": {
+      "consecutive_growth_years": 2,
+      "best_run": [
+        {
+          "year": 2022,
+          "yoy_pct": 93.2
+        },
+        {
+          "year": 2023,
+          "yoy_pct": 11.6
+        }
+      ],
+      "threshold_pct": 10.0
+    },
+    "threshold": "YoY growth > 10% for >= 2 consecutive years"
+  },
+  {
+    "region_code": "W96-9",
+    "region_label": "Vienna",
+    "nuts": "AT13",
+    "rule": "GrowthHotspot",
+    "property": "tkg:isGrowthHotspot",
+    "value": "true",
+    "evidence": {
+      "consecutive_growth_years": 2,
+      "best_run": [
+        {
+          "year": 2022,
+          "yoy_pct": 164.3
+        },
+        {
+          "year": 2023,
+          "yoy_pct": 30.7
+        }
+      ],
+      "threshold_pct": 10.0
+    },
+    "threshold": "YoY growth > 10% for >= 2 consecutive years"
+  },
+  {
+    "region_code": "W96-2",
+    "region_label": "Carinthia",
+    "nuts": "AT21",
+    "rule": "CapacityPressure",
+    "property": "tkg:hasCapacityPressure",
+    "value": "high",
+    "evidence": {
+      "peak_month": "Aug",
+      "avg_peak_nights": 2967165,
+      "bed_capacity": 95000,
+      "nights_per_bed": 31.23
+    },
+    "threshold": "avg peak-month nights / bed capacity > 15.0"
+  },
+  {
+    "region_code": "W96-4",
+    "region_label": "Upper Austria",
+    "nuts": "AT31",
+    "rule": "CapacityPressure",
+    "property": "tkg:hasCapacityPressure",
+    "value": "high",
+    "evidence": {
+      "peak_month": "Aug",
+      "avg_peak_nights": 1138148,
+      "bed_capacity": 65000,
+      "nights_per_bed": 17.51
+    },
+    "threshold": "avg peak-month nights / bed capacity > 15.0"
+  },
+  {
+    "region_code": "W96-5",
+    "region_label": "Salzburg",
+    "nuts": "AT32",
+    "rule": "CapacityPressure",
+    "property": "tkg:hasCapacityPressure",
+    "value": "high",
+    "evidence": {
+      "peak_month": "Feb",
+      "avg_peak_nights": 3964416,
+      "bed_capacity": 175000,
+      "nights_per_bed": 22.65
+    },
+    "threshold": "avg peak-month nights / bed capacity > 15.0"
+  },
+  {
+    "region_code": "W96-6",
+    "region_label": "Styria",
+    "nuts": "AT22",
+    "rule": "CapacityPressure",
+    "property": "tkg:hasCapacityPressure",
+    "value": "high",
+    "evidence": {
+      "peak_month": "Aug",
+      "avg_peak_nights": 1728971,
+      "bed_capacity": 90000,
+      "nights_per_bed": 19.21
+    },
+    "threshold": "avg peak-month nights / bed capacity > 15.0"
+  },
+  {
+    "region_code": "W96-7",
+    "region_label": "Tyrol",
+    "nuts": "AT33",
+    "rule": "CapacityPressure",
+    "property": "tkg:hasCapacityPressure",
+    "value": "high",
+    "evidence": {
+      "peak_month": "Feb",
+      "avg_peak_nights": 6787312,
+      "bed_capacity": 320000,
+      "nights_per_bed": 21.21
+    },
+    "threshold": "avg peak-month nights / bed capacity > 15.0"
+  },
+  {
+    "region_code": "W96-8",
+    "region_label": "Vorarlberg",
+    "nuts": "AT34",
+    "rule": "CapacityPressure",
+    "property": "tkg:hasCapacityPressure",
+    "value": "high",
+    "evidence": {
+      "peak_month": "Feb",
+      "avg_peak_nights": 1276821,
+      "bed_capacity": 65000,
+      "nights_per_bed": 19.64
+    },
+    "threshold": "avg peak-month nights / bed capacity > 15.0"
+  },
+  {
+    "region_code": "W96-9",
+    "region_label": "Vienna",
+    "nuts": "AT13",
+    "rule": "CapacityPressure",
+    "property": "tkg:hasCapacityPressure",
+    "value": "high",
+    "evidence": {
+      "peak_month": "Aug",
+      "avg_peak_nights": 1421222,
+      "bed_capacity": 85000,
+      "nights_per_bed": 16.72
+    },
+    "threshold": "avg peak-month nights / bed capacity > 15.0"
+  }
+]
