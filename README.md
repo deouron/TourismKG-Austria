@@ -31,9 +31,9 @@ The project covers the full KG lifecycle: **creation → reasoning → evolution
 | **LO11** | Services | ✅ Done | `service/api.py` — 5 endpoints · `service/query_catalog.sparql` — 8 queries |
 | **LO1** | KG Embeddings | ✅ Done | `embeddings/` — TransE trained, top-5 per region, `tkg:isSimilarTo` in KG |
 | **LO12** | KG × ML × AI | ✅ Done | rules → embeddings: symbolic labels feed TransE, Jaccard sanity checks pass |
+| **LO6** | Scalable reasoning | ✅ Done | `docs/reasoning_strategy.md` — materialisation strategy, complexity analysis |
+| **LO8** | KG Evolution | ✅ Done | `evolution/update_kg.py` · `evolution/demo_evolution.ipynb` |
 | LO4 | Data model comparison | ○ planned | `docs/data_model_comparison.md` |
-| LO6 | Scalable reasoning | ○ planned | `docs/reasoning_strategy.md` |
-| LO8 | KG Evolution | ○ planned | `evolution/update_kg.py` |
 
 ---
 
@@ -94,8 +94,8 @@ Project/
 │   ├── yoy_heatmap.png                        ✓  year-over-year % change heatmap
 │   ├── accommodation_share_2023.png           ✓  accommodation type distribution 2023
 │   ├── top_source_markets.png                 ✓  top-10 origin countries 2010–2024
-│   ├── data_model_comparison.md               ○  RDF vs. Property Graph vs. Relational
-│   └── reasoning_strategy.md                 ○  materialization approach (LO6)
+│   ├── reasoning_strategy.md                 ✓  materialisation strategy + complexity analysis (LO6)
+│   └── data_model_comparison.md               ○  RDF vs. Property Graph vs. Relational
 │
 ├── etl/
 │   ├── clean.py                               ✓  4 validation checks + cleaning + report
@@ -130,7 +130,9 @@ Project/
 │   └── similarity_table.json                  ✓  top-5 neighbours per region
 │
 ├── evolution/
-│   └── update_kg.py                           ○  add new month → recompute derived facts
+│   ├── update_kg.py                           ✓  incremental update: validate → INSERT → DELETE → re-run rules
+│   ├── demo_evolution.ipynb                   ✓  live demo: remove Jan 2024, re-add, observe changes
+│   └── sample_jan2024.csv                     ✓  real Jan 2024 data (9 rows) for the demo
 │
 ├── fuseki/
 │   ├── start_fuseki.sh                        ✓  one-command server start
@@ -162,7 +164,10 @@ Project/
 | Top-5 similar regions computed | ✓ | `embeddings/similarity_table.json` |
 | `tkg:isSimilarTo` triples in Fuseki | ✓ | via `similar_regions.py` |
 | Sanity checks — 3/3 PASSED | ✓ | `embeddings/sanity_checks.ipynb` |
-| KG evolution (monthly update) | ○ planned | LO8 |
+| `evolution/update_kg.py` — incremental update pipeline | ✓ | validates, inserts, re-runs rules, logs delta |
+| `evolution/sample_jan2024.csv` — demo data | ✓ | real Jan 2024 stats from Statistik Austria |
+| `evolution/demo_evolution.ipynb` — live update demo | ✓ | before/after triple counts, rule change log |
+| `docs/reasoning_strategy.md` — scalability design | ✓ | O(1) query via materialisation, LO6 |
 | Data model comparison doc | ○ planned | LO4 |
 
 ---
@@ -482,6 +487,76 @@ FastAPI GET /regions/{id}/similar
 Check 3 (Jaccard overlap ≥ 0.25) proves that **the embedding space is consistent with
 the symbolic rule labels**: regions the rules tagged as similar end up close in vector space.
 This is a concrete instance of neuro-symbolic integration.
+
+---
+
+## KG Evolution (LO8) and reasoning strategy (LO6)
+
+### Incremental update pipeline — `evolution/update_kg.py`
+
+The KG supports **monthly updates** without a full reload.
+When Statistik Austria publishes new data, the pipeline:
+
+```
+1. Validate new CSV    — same 4 checks as etl/clean.py
+2. INSERT observations — only the new month's 9 rows (~54 triples)
+3. DELETE derived facts — DELETE WHERE on affected regions (9 × 5 props)
+4. Re-run rules        — merged dataset, O(rules × observations) ≈ 55 ms
+5. INSERT fresh facts  — 24 derived triples (or updated set)
+6. Print change log    — triples before/after, rule changes
+```
+
+```bash
+# Add a new month
+python evolution/update_kg.py --csv evolution/sample_jan2024.csv
+
+# Dry run (no writes)
+python evolution/update_kg.py --csv evolution/sample_jan2024.csv --dry-run
+```
+
+Example change log output:
+```
+KG before update:  9,791 total triples  ·  24 derived triples
+Step 1 — Validation:   [PASS] No duplicate keys (9 rows) ...
+Step 2 — Inserting new observation triples:
+  Inserted ~54 triples  (9 observations × ~6 properties)
+Step 3 — Removing old derived facts for affected regions:
+  Cleared derived properties for 9 region(s)
+Step 4 — Re-running rules on updated dataset …
+
+=================================================================
+UPDATE COMPLETE — Change log
+=================================================================
+  Timestamp       : 2026-04-25 19:30:00
+  New data        : 2024-01  (9 rows)
+  Triples before  : 9,791
+  Triples after   : 9,845
+  Delta           : +54
+  Derived before  : 24
+  Derived after   : 24
+  No rule label changes — derived facts stable.
+```
+
+See `evolution/demo_evolution.ipynb` for a step-by-step walkthrough.
+
+### Reasoning strategy — `docs/reasoning_strategy.md` (LO6)
+
+The project uses **forward-chaining materialisation**: rules fire once at update time
+and results are stored as explicit RDF triples.
+
+| Approach | Query cost | Update cost |
+|----------|-----------|-------------|
+| Query-time CONSTRUCT (alternative) | O(R × N) per request | — |
+| **Materialisation (chosen)** | **O(1) per fact** | O(R × N) once |
+
+At our scale: 5 rules × 1 620 observations = materialisation in ~50 ms.
+All 9 791 + 24 derived triples are then served via plain SPARQL triple patterns —
+no aggregation at query time.
+
+Key trade-offs documented in `docs/reasoning_strategy.md`:
+- Staleness window: derived facts are outdated between Fuseki restart and next `apply_rules.py` run
+- GrowthHotspot requires ≥2 years of history — handled gracefully
+- No OWL entailment — not needed for analytics use cases, avoids OWL reasoner overhead
 
 ---
 
