@@ -1,0 +1,23 @@
+{
+  "Aug": 0,
+  "Feb": 1,
+  "false": 2,
+  "fast_growing": 3,
+  "growing": 4,
+  "high": 5,
+  "long": 6,
+  "low": 7,
+  "medium": 8,
+  "region_w961": 9,
+  "region_w962": 10,
+  "region_w963": 11,
+  "region_w964": 12,
+  "region_w965": 13,
+  "region_w966": 14,
+  "region_w967": 15,
+  "region_w968": 16,
+  "region_w969": 17,
+  "summer": 18,
+  "true": 19,
+  "winter": 20
+}

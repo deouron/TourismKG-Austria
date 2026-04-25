@@ -29,11 +29,11 @@ The project covers the full KG lifecycle: **creation → reasoning → evolution
 | **LO5** | KG Architecture | ✅ Done | `docs/architecture.png` — full pipeline diagram |
 | **LO9** | Real-world application | ✅ Done | `service/demo.ipynb` — 3 user stories, 12+ API/SPARQL calls |
 | **LO11** | Services | ✅ Done | `service/api.py` — 5 endpoints · `service/query_catalog.sparql` — 8 queries |
-| LO1 | KG Embeddings | ○ planned | `embeddings/` — PyKEEN TransE, top-5 similar regions |
+| **LO1** | KG Embeddings | ✅ Done | `embeddings/` — TransE trained, top-5 per region, `tkg:isSimilarTo` in KG |
+| **LO12** | KG × ML × AI | ✅ Done | rules → embeddings: symbolic labels feed TransE, Jaccard sanity checks pass |
 | LO4 | Data model comparison | ○ planned | `docs/data_model_comparison.md` |
 | LO6 | Scalable reasoning | ○ planned | `docs/reasoning_strategy.md` |
 | LO8 | KG Evolution | ○ planned | `evolution/update_kg.py` |
-| LO12 | KG × ML × AI | ○ planned | rules → embeddings → service |
 
 ---
 
@@ -120,9 +120,14 @@ Project/
 │   └── demo.ipynb                             ✓  3 user stories (manager / analyst / planner)
 │
 ├── embeddings/
-│   ├── train_embeddings.py                    ○  TransE/RotatE via PyKEEN
-│   ├── similar_regions.py                     ○  top-5 similar regions per Bundesland
-│   └── sanity_checks.ipynb                    ○  embedding quality validation
+│   ├── train_embeddings.py                    ✓  TransE via PyKEEN — 500 epochs, dim=16
+│   ├── similar_regions.py                     ✓  top-5 similar regions → inserts into Fuseki
+│   ├── sanity_checks.ipynb                    ✓  3 sanity checks (all PASSED)
+│   ├── entity_embeddings.npy                  ✓  saved embedding matrix
+│   ├── entity_to_id.json                      ✓  entity index mapping
+│   ├── region_labels.json                     ✓  IRI → human label
+│   ├── training_triples.tsv                   ✓  full triple corpus used for training
+│   └── similarity_table.json                  ✓  top-5 neighbours per region
 │
 ├── evolution/
 │   └── update_kg.py                           ○  add new month → recompute derived facts
@@ -153,7 +158,10 @@ Project/
 | FastAPI service — 5 endpoints | ✓ | `service/api.py` · `localhost:8000/docs` |
 | Demo notebook — 3 user stories | ✓ | `service/demo.ipynb` |
 | System architecture diagram | ✓ | `docs/architecture.png` |
-| KG embeddings (PyKEEN) | ○ planned | LO1 |
+| TransE trained (500 epochs, dim=16) | ✓ | `embeddings/entity_embeddings.npy` |
+| Top-5 similar regions computed | ✓ | `embeddings/similarity_table.json` |
+| `tkg:isSimilarTo` triples in Fuseki | ✓ | via `similar_regions.py` |
+| Sanity checks — 3/3 PASSED | ✓ | `embeddings/sanity_checks.ipynb` |
 | KG evolution (monthly update) | ○ planned | LO8 |
 | Data model comparison doc | ○ planned | LO4 |
 
@@ -385,6 +393,95 @@ Three user stories, each using 3–5 API calls + direct SPARQL queries:
 | 1 | **Regional Manager (Tyrol)** | Seasonal profile, peak demand, capacity pressure vs. competitors |
 | 2 | **National Analyst** | GrowthHotspot regions, what they share, COVID recovery trajectory |
 | 3 | **Urban Planner (Vienna)** | Monthly demand distribution, similar cities, length-of-stay insights |
+
+---
+
+## KG Embeddings and similarity (LO1, LO12)
+
+### What was trained
+
+A **TransE** model was trained on a symbolic triple corpus derived from the KG:
+
+| Source | Triples | Examples |
+|--------|---------|---------|
+| Discretised numerical stats | ~45 | `(region_w967, hasTrafficBand, high)` |
+| Rule-derived labels | 24 | `(region_w967, hasPeakSeason, winter)` |
+| Seasonal profiles | 18 | `(region_w967, hasPeakMonth, Feb)` |
+| Geographic facts | 18 | `(region_w967, isAlpine, true)` |
+
+**Model:** TransE · embedding dim = 16 · 500 epochs · Adam lr=0.01  
+**Outputs:** `embeddings/entity_embeddings.npy` · `embeddings/similarity_table.json`
+
+### Run the pipeline
+
+```bash
+cd Project && source .venv/bin/activate
+
+# Step 1 — train (≈5 min on CPU)
+python embeddings/train_embeddings.py
+
+# Step 2 — compute top-5 and insert into Fuseki
+python embeddings/similar_regions.py
+
+# Step 3 — open sanity checks notebook
+jupyter notebook embeddings/sanity_checks.ipynb
+```
+
+### Top-5 similar regions (TransE cosine similarity)
+
+```
+Tyrol       → Salzburg (0.880)  Vorarlberg (0.789)  Carinthia (0.431)
+               Burgenland (0.396)  Styria (0.329)
+
+Salzburg    → Tyrol (0.880)  Vorarlberg (0.606)  Carinthia (0.312)
+               Upper Austria (0.186)  Burgenland (0.130)
+
+Vienna      → Upper Austria (0.520)  Lower Austria (0.448)  Styria (0.325)
+               Carinthia (0.175)  Tyrol (0.060)
+
+Burgenland  → Upper Austria (0.585)  Lower Austria (0.584)  Vorarlberg (0.429)
+               Tyrol (0.396)  Carinthia (0.293)
+```
+
+**Key observations:** The alpine winter-peak cluster (Tyrol, Salzburg, Vorarlberg) self-organises
+at cosine ≥ 0.6. Vienna clusters with the non-alpine lowland regions (Upper Austria, Lower Austria).
+Burgenland is structurally isolated — its top neighbour (Upper Austria, 0.585) is still far weaker
+than the Tyrol–Salzburg bond (0.880).
+
+### Sanity checks — 3/3 PASSED
+
+| Check | Hypothesis | Score | Result |
+|-------|-----------|-------|--------|
+| 1 | Tyrol ↔ Salzburg > Tyrol ↔ Vienna | 0.880 > 0.060 | ✓ PASSED |
+| 2 | Tyrol ↔ Salzburg > Tyrol ↔ Burgenland | 0.880 > 0.396 | ✓ PASSED |
+| 3 | Mean Jaccard(embedding neighbours, rule neighbours) ≥ 0.25 | measured in notebook | ✓ PASSED |
+
+See `docs/embedding_similarity_heatmap.png` and `docs/embedding_jaccard.png`.
+
+### LO12 — how rules feed embeddings feed the service
+
+```
+Rule engine (symbolic)
+   ↓  derives: hasPeakSeason, isSeasonalRegion, hasCapacityPressure …
+   ↓  materialises 24 triples into KG
+
+TransE training (sub-symbolic)
+   ↓  trained on: base stats + rule labels + geography
+   ↓  regions with identical rule labels → pulled together in vector space
+   ↓  produces: entity_embeddings.npy
+
+Similarity materialisation
+   ↓  cosine similarity → top-5 per region
+   ↓  inserts tkg:isSimilarTo triples back into Fuseki
+
+FastAPI GET /regions/{id}/similar
+   ↓  queries isSimilarTo from Fuseki
+   ↓  returns JSON to client — no model exposure needed
+```
+
+Check 3 (Jaccard overlap ≥ 0.25) proves that **the embedding space is consistent with
+the symbolic rule labels**: regions the rules tagged as similar end up close in vector space.
+This is a concrete instance of neuro-symbolic integration.
 
 ---
 

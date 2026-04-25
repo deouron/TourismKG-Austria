@@ -1,0 +1,281 @@
+[
+  {
+    "region": "region_w961",
+    "label": "Burgenland",
+    "similar": [
+      {
+        "iri": "region_w964",
+        "label": "Upper Austria",
+        "score": 0.5851
+      },
+      {
+        "iri": "region_w963",
+        "label": "Lower Austria",
+        "score": 0.5841
+      },
+      {
+        "iri": "region_w968",
+        "label": "Vorarlberg",
+        "score": 0.4289
+      },
+      {
+        "iri": "region_w967",
+        "label": "Tyrol",
+        "score": 0.3962
+      },
+      {
+        "iri": "region_w962",
+        "label": "Carinthia",
+        "score": 0.2932
+      }
+    ]
+  },
+  {
+    "region": "region_w962",
+    "label": "Carinthia",
+    "similar": [
+      {
+        "iri": "region_w966",
+        "label": "Styria",
+        "score": 0.5231
+      },
+      {
+        "iri": "region_w967",
+        "label": "Tyrol",
+        "score": 0.4313
+      },
+      {
+        "iri": "region_w968",
+        "label": "Vorarlberg",
+        "score": 0.4268
+      },
+      {
+        "iri": "region_w965",
+        "label": "Salzburg",
+        "score": 0.3115
+      },
+      {
+        "iri": "region_w961",
+        "label": "Burgenland",
+        "score": 0.2932
+      }
+    ]
+  },
+  {
+    "region": "region_w963",
+    "label": "Lower Austria",
+    "similar": [
+      {
+        "iri": "region_w961",
+        "label": "Burgenland",
+        "score": 0.5841
+      },
+      {
+        "iri": "region_w964",
+        "label": "Upper Austria",
+        "score": 0.4832
+      },
+      {
+        "iri": "region_w969",
+        "label": "Vienna",
+        "score": 0.4476
+      },
+      {
+        "iri": "region_w966",
+        "label": "Styria",
+        "score": 0.2111
+      },
+      {
+        "iri": "region_w962",
+        "label": "Carinthia",
+        "score": 0.1694
+      }
+    ]
+  },
+  {
+    "region": "region_w964",
+    "label": "Upper Austria",
+    "similar": [
+      {
+        "iri": "region_w961",
+        "label": "Burgenland",
+        "score": 0.5851
+      },
+      {
+        "iri": "region_w966",
+        "label": "Styria",
+        "score": 0.5459
+      },
+      {
+        "iri": "region_w969",
+        "label": "Vienna",
+        "score": 0.5202
+      },
+      {
+        "iri": "region_w963",
+        "label": "Lower Austria",
+        "score": 0.4832
+      },
+      {
+        "iri": "region_w968",
+        "label": "Vorarlberg",
+        "score": 0.362
+      }
+    ]
+  },
+  {
+    "region": "region_w965",
+    "label": "Salzburg",
+    "similar": [
+      {
+        "iri": "region_w967",
+        "label": "Tyrol",
+        "score": 0.8799
+      },
+      {
+        "iri": "region_w968",
+        "label": "Vorarlberg",
+        "score": 0.6064
+      },
+      {
+        "iri": "region_w962",
+        "label": "Carinthia",
+        "score": 0.3115
+      },
+      {
+        "iri": "region_w964",
+        "label": "Upper Austria",
+        "score": 0.1856
+      },
+      {
+        "iri": "region_w961",
+        "label": "Burgenland",
+        "score": 0.1301
+      }
+    ]
+  },
+  {
+    "region": "region_w966",
+    "label": "Styria",
+    "similar": [
+      {
+        "iri": "region_w964",
+        "label": "Upper Austria",
+        "score": 0.5459
+      },
+      {
+        "iri": "region_w962",
+        "label": "Carinthia",
+        "score": 0.5231
+      },
+      {
+        "iri": "region_w968",
+        "label": "Vorarlberg",
+        "score": 0.4798
+      },
+      {
+        "iri": "region_w967",
+        "label": "Tyrol",
+        "score": 0.3286
+      },
+      {
+        "iri": "region_w969",
+        "label": "Vienna",
+        "score": 0.3252
+      }
+    ]
+  },
+  {
+    "region": "region_w967",
+    "label": "Tyrol",
+    "similar": [
+      {
+        "iri": "region_w965",
+        "label": "Salzburg",
+        "score": 0.8799
+      },
+      {
+        "iri": "region_w968",
+        "label": "Vorarlberg",
+        "score": 0.7885
+      },
+      {
+        "iri": "region_w962",
+        "label": "Carinthia",
+        "score": 0.4313
+      },
+      {
+        "iri": "region_w961",
+        "label": "Burgenland",
+        "score": 0.3962
+      },
+      {
+        "iri": "region_w966",
+        "label": "Styria",
+        "score": 0.3286
+      }
+    ]
+  },
+  {
+    "region": "region_w968",
+    "label": "Vorarlberg",
+    "similar": [
+      {
+        "iri": "region_w967",
+        "label": "Tyrol",
+        "score": 0.7885
+      },
+      {
+        "iri": "region_w965",
+        "label": "Salzburg",
+        "score": 0.6064
+      },
+      {
+        "iri": "region_w966",
+        "label": "Styria",
+        "score": 0.4798
+      },
+      {
+        "iri": "region_w961",
+        "label": "Burgenland",
+        "score": 0.4289
+      },
+      {
+        "iri": "region_w962",
+        "label": "Carinthia",
+        "score": 0.4268
+      }
+    ]
+  },
+  {
+    "region": "region_w969",
+    "label": "Vienna",
+    "similar": [
+      {
+        "iri": "region_w964",
+        "label": "Upper Austria",
+        "score": 0.5202
+      },
+      {
+        "iri": "region_w963",
+        "label": "Lower Austria",
+        "score": 0.4476
+      },
+      {
+        "iri": "region_w966",
+        "label": "Styria",
+        "score": 0.3252
+      },
+      {
+        "iri": "region_w962",
+        "label": "Carinthia",
+        "score": 0.1746
+      },
+      {
+        "iri": "region_w967",
+        "label": "Tyrol",
+        "score": 0.0603
+      }
+    ]
+  }
+]
