@@ -27,13 +27,13 @@ The project demonstrates the full KG lifecycle: **creation → reasoning → evo
 |----|-------|--------|--------------|
 | **LO2** | Logical knowledge | ✅ **Exceed** | `rules/` — 5 rules, 24 derived triples, explanation traces, 11 tests |
 | **LO7** | KG Creation | ✅ **Exceed** | `etl/` — validated pipeline, mapping doc, 9 791 triples loaded |
+| **LO5** | KG Architecture | ✅ **Done** | `docs/architecture.png` — full pipeline diagram |
+| **LO9** | Real-world application | ✅ **Done** | `service/demo.ipynb` — 3 user stories, 12+ API/SPARQL calls |
+| **LO11** | Services | ✅ **Done** | `service/api.py` — 4 endpoints · `service/query_catalog.sparql` — 8 queries |
 | LO1 | KG Embeddings | ○ planned | `embeddings/` — PyKEEN TransE, top-5 similar regions |
 | LO4 | Data model comparison | ○ planned | `docs/data_model_comparison.md` |
-| LO5 | KG Architecture | ○ planned | `docs/architecture.png` |
 | LO6 | Scalable reasoning | ○ planned | `docs/reasoning_strategy.md` |
 | LO8 | KG Evolution | ○ planned | `evolution/update_kg.py` |
-| LO9 | Real-world application | 🔶 partial | motivation in README + use cases in `service/demo.ipynb` |
-| LO11 | Services | ○ planned | `service/api.py` + SPARQL query catalog |
 | LO12 | KG × ML × AI | ○ planned | rules → embeddings → service connection |
 
 ---
@@ -119,6 +119,8 @@ Project/
 │   ├── mapping.md                             ✓  CSV columns → KG classes/properties/IRIs
 │   ├── explanation_traces.txt                 ✓  24 human-readable rule explanations
 │   ├── explanation_traces.json                ✓  same in JSON — ready for API use
+│   ├── architecture.png                       ✓  full pipeline diagram (LO5)
+│   ├── generate_architecture.py               ✓  script that produced architecture.png
 │   ├── annual_totals.png                      ✓  overnight stays 1973–2024 (with COVID dip)
 │   ├── overnight_by_bundesland.png            ✓  regional totals 2010–2024
 │   ├── seasonality_top5.png                   ✓  monthly seasonality profiles top-5
@@ -126,7 +128,6 @@ Project/
 │   ├── accommodation_share_2023.png           ✓  accommodation type distribution 2023
 │   ├── top_source_markets.png                 ✓  top-10 origin countries 2010–2024
 │   ├── data_model_comparison.md               ○  RDF vs. Property Graph vs. Relational
-│   ├── architecture.png                       ○  system diagram (LO5)
 │   └── reasoning_strategy.md                 ○  materialization approach (LO6)
 │
 ├── etl/
@@ -161,9 +162,9 @@ Project/
 │   └── sanity_checks.ipynb                    ○  embedding quality validation
 │
 ├── service/
-│   ├── api.py                                 ○  FastAPI — 4 endpoints
-│   ├── query_catalog.sparql                   ○  8 parameterised SPARQL queries
-│   └── demo.ipynb                             ○  3 user story walkthroughs
+│   ├── api.py                                 ✓  FastAPI — 5 endpoints · localhost:8000/docs
+│   ├── query_catalog.sparql                   ✓  8 parameterised SPARQL queries
+│   └── demo.ipynb                             ✓  3 user stories (manager / analyst / planner)
 │
 └── evolution/
     └── update_kg.py                           ○  add new month → recompute derived facts
@@ -197,11 +198,19 @@ Project/
 | Unit tests — 11/11 passed | ✓ Done | `tests/test_rules.py` |
 | 24 derived triples in KG | ✓ Done | verified in Fuseki |
 
+### Phase 3 complete: Service layer + architecture (LO11, LO5, LO9)
+
+| Step | Status | Output |
+|------|--------|--------|
+| 8 parameterised SPARQL queries | ✓ Done | `service/query_catalog.sparql` |
+| FastAPI — 4 REST endpoints | ✓ Done | `service/api.py` · `localhost:8000/docs` |
+| 3 user-story demo notebook | ✓ Done | `service/demo.ipynb` |
+| System architecture diagram | ✓ Done | `docs/architecture.png` |
+
 ### Coming next
 
 | Phase | Topic | LO |
 |-------|-------|----|
-| Phase 3 | SPARQL service + FastAPI | LO11, LO5 |
 | Phase 4 | KG embeddings + similar regions | LO1, LO12 |
 | Phase 5 | KG evolution — monthly update | LO8, LO6 |
 | Phase 6 | Final report + LO evidence table | all |
@@ -394,6 +403,119 @@ SELECT ?label ?peak WHERE {
 ```
 
 These cross-property queries are only possible because the derived triples exist as **first-class facts in the KG** — not as computed columns in a temporary view. A SQL JOIN across four tables would be needed to reproduce the same result without the KG.
+
+---
+
+## Service layer — design and results (LO11, LO5, LO9)
+
+### Architecture
+
+![TourismKG Austria — System Architecture](Project/docs/architecture.png)
+
+Система состоит из шести уровней, каждый из которых соответствует одному или нескольким Learning Outcomes:
+
+| Уровень | Компонент | Роль |
+|---------|-----------|------|
+| **Данные** | Statistik Austria CSV | Два открытых датасета (~380k строк), CC BY 4.0 |
+| **ETL** (LO7) | `etl/clean.py` + `load_kg.py` | Очистка, 9 проверок качества, генерация Turtle RDF, загрузка в Fuseki |
+| **KG store** | Apache Jena Fuseki | Triple store — 9 791 базовых троек, SPARQL endpoint |
+| **Rules Engine** (LO2) | `rules/rule_engine.py` + `apply_rules.py` | 5 правил → 24 производные тройки + объяснения |
+| **Embeddings** (LO1) | `embeddings/` (Step 4) | PyKEEN TransE/RotatE → связи `tkg:isSimilarTo` |
+| **FastAPI** (LO11) | `service/api.py` | 5 REST-эндпоинтов, 8 SPARQL-запросов в каталоге |
+| **Клиенты** (LO9) | `service/demo.ipynb` · `/docs` UI | 3 user story, интерактивная документация |
+
+Ключевой принцип: **все уровни связаны через Fuseki**. ETL, Rules Engine и Embeddings только *пишут* тройки; FastAPI только *читает* через SPARQL SELECT. Это делает каждый компонент независимо тестируемым и заменяемым.
+
+---
+
+### SPARQL query catalog (`service/query_catalog.sparql`)
+
+8 parameterised queries covering every common analytics use case:
+
+| # | Query | Parameters |
+|---|-------|-----------|
+| Q1 | Top-K regions by overnight stays | `$year`, `$month` (0 = full year), `$k` |
+| Q2 | "Why is region X seasonal?" — rule + evidence | `$region_iri` |
+| Q3 | Annual trend for one region | `$region_iri` |
+| Q4 | All GrowthHotspot regions | — |
+| Q5 | Side-by-side comparison of two regions | `$region_a`, `$region_b` |
+| Q6 | Full derived-property profile for one region | `$region_iri` |
+| Q7 | Monthly seasonality profile (avg across years) | `$region_iri` |
+| Q8 | All regions sharing a property value | `$property_name`, `$property_value` |
+
+---
+
+### FastAPI endpoints (`service/api.py`)
+
+Start the API:
+```bash
+cd Project
+source .venv/bin/activate
+uvicorn service.api:app --reload --port 8000
+# Interactive docs: http://localhost:8000/docs
+```
+
+| Endpoint | Method | Description | SPARQL query |
+|----------|--------|-------------|--------------|
+| `/regions/top` | GET | Top-K regions by overnight stays | Q1 |
+| `/regions/{id}/explain` | GET | All derived properties + trend (explainability) | Q2 + Q6 |
+| `/regions/{id}/trend` | GET | Annual time series 2010–2024 | Q3 |
+| `/regions/{id}/similar` | GET | Similar regions (embedding links / rule fallback) | Q8 |
+| `/regions` | GET | Full KG profile for all 9 Bundesländer | bonus |
+
+Example calls:
+```bash
+# Top 5 regions in July 2023
+curl "http://localhost:8000/regions/top?year=2023&month=7&k=5"
+
+# Why is Tyrol seasonal?
+curl "http://localhost:8000/regions/w967/explain?region_id=w967"
+
+# Annual trend for Vienna
+curl "http://localhost:8000/regions/w969/trend?region_id=w969"
+
+# Who is similar to Carinthia?
+curl "http://localhost:8000/regions/w962/similar?region_id=w962"
+```
+
+Example response — `/regions/top?year=2023&month=7&k=3`:
+```json
+[
+  {"region": "region_w967", "label": "Tyrol",           "total_stays": 4821034, "total_arrivals": 1109582},
+  {"region": "region_w965", "label": "Salzburg",        "total_stays": 2103412, "total_arrivals": 567234},
+  {"region": "region_w962", "label": "Carinthia",       "total_stays": 1984201, "total_arrivals": 498103}
+]
+```
+
+Example response — `/regions/w967/explain?region_id=w967`:
+```json
+{
+  "region": "region_w967",
+  "label": "Tyrol",
+  "derived_properties": {
+    "hasPeakSeason":      "summer",
+    "isSeasonalRegion":   "true",
+    "hasCapacityPressure": "high",
+    "bedCapacity":        "320000"
+  },
+  "trend_summary": [
+    {"year": 2010, "overnight_stays": 43120000, "arrivals": 9820000},
+    {"year": 2023, "overnight_stays": 51340000, "arrivals": 11290000}
+  ]
+}
+```
+
+---
+
+### Demo notebook — 3 user stories (`service/demo.ipynb`)
+
+| Story | Persona | Key questions answered |
+|-------|---------|----------------------|
+| 1 | **Regional Manager (Tyrol)** | What is our seasonal profile? When is peak demand? How does capacity pressure compare to competitors? |
+| 2 | **National Analyst** | Which regions are GrowthHotspots? What do they share in common? COVID recovery trajectory? |
+| 3 | **Urban Planner (Vienna)** | Monthly demand distribution, similar cities, length-of-stay insights |
+
+Each story uses 3–5 API calls + direct SPARQL queries, with interpreted outputs and charts saved to `docs/`.
 
 ---
 
@@ -681,12 +803,18 @@ bash fuseki/start_fuseki.sh
 make clean_data   # validate + produce kg_facts_clean.csv
 make load_kg      # generate tourism_kg.ttl + upload to Fuseki
 
-# 5. Explore the data in Jupyter
-jupyter notebook notebooks/01_data_exploration.ipynb
+# 5. Apply logic rules (derives 24 new triples)
+python rules/apply_rules.py
 
-# 6. Query the KG
+# 6. Start the FastAPI service (Terminal 3 — keep open)
+uvicorn service.api:app --reload --port 8000
+# Interactive API docs: http://localhost:8000/docs
+
+# 7. Run the demo notebook
+jupyter notebook service/demo.ipynb
+
+# 8. Or explore raw SPARQL directly
 # Browser: http://localhost:3030/tourism/sparql
-# See "Example SPARQL queries" section above
 ```
 
 ---

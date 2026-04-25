@@ -1,0 +1,204 @@
+# ============================================================
+#  TourismKG Austria — SPARQL Query Catalog
+#  8 parameterised queries for the FastAPI service layer
+#  Namespace:
+#    PREFIX tkg:  <http://tourismkg.at/ontology#>
+#    PREFIX data: <http://tourismkg.at/data#>
+#    PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+#    PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+# ============================================================
+
+
+# ── Q1: Top-K regions by overnight stays (year + month filter) ──────────────
+#
+#  Parameters (inject via Python str.format or SPARQL VALUES):
+#    $year  – integer, e.g. 2023
+#    $month – integer, e.g. 8  (set to 0 to aggregate full year)
+#    $k     – integer, e.g. 5
+#
+#  Usage: GET /regions/top?year=2023&month=8&k=5
+
+PREFIX tkg:  <http://tourismkg.at/ontology#>
+PREFIX data: <http://tourismkg.at/data#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+# Q1_MONTH — single-month ranking
+SELECT ?region ?label (SUM(?stays) AS ?total_stays) (SUM(?arr) AS ?total_arrivals)
+WHERE {
+  ?obs a tkg:Observation ;
+       tkg:forRegion ?region ;
+       tkg:inYear    ?year ;
+       tkg:inMonth   ?month ;
+       tkg:hasOvernightStays ?stays ;
+       tkg:hasArrivals       ?arr .
+  ?region rdfs:label ?label .
+  FILTER(?year  = $year)
+  FILTER(?month = $month)
+}
+GROUP BY ?region ?label
+ORDER BY DESC(?total_stays)
+LIMIT $k
+
+# ---
+
+# Q1_YEAR — full-year ranking (aggregates all months)
+SELECT ?region ?label (SUM(?stays) AS ?total_stays) (SUM(?arr) AS ?total_arrivals)
+WHERE {
+  ?obs a tkg:Observation ;
+       tkg:forRegion ?region ;
+       tkg:inYear    ?year ;
+       tkg:hasOvernightStays ?stays ;
+       tkg:hasArrivals       ?arr .
+  ?region rdfs:label ?label .
+  FILTER(?year = $year)
+}
+GROUP BY ?region ?label
+ORDER BY DESC(?total_stays)
+LIMIT $k
+
+
+# ── Q2: "Why is this region seasonal?" — rule explanation ───────────────────
+#
+#  Returns the derived property + all time-series evidence (annual totals)
+#  so the client can display the numbers that triggered the rule.
+#
+#  Parameters: $region_iri  e.g.  data:region_w967
+
+PREFIX tkg:  <http://tourismkg.at/ontology#>
+PREFIX data: <http://tourismkg.at/data#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?label ?property ?derivedValue ?year (SUM(?stays) AS ?annual_stays)
+WHERE {
+  BIND($region_iri AS ?r)
+  ?r rdfs:label ?label .
+  ?obs tkg:forRegion ?r ;
+       tkg:inYear    ?year ;
+       tkg:hasOvernightStays ?stays .
+  OPTIONAL { ?r tkg:isSeasonalRegion ?sv . BIND("isSeasonalRegion" AS ?property) BIND(STR(?sv) AS ?derivedValue) }
+  OPTIONAL { ?r tkg:hasPeakSeason ?ps .    BIND("hasPeakSeason"    AS ?property) BIND(STR(?ps) AS ?derivedValue) }
+}
+GROUP BY ?label ?property ?derivedValue ?year
+ORDER BY ?year
+
+
+# ── Q3: Annual trend for one region (overnight stays + arrivals by year) ─────
+#
+#  Parameters: $region_iri
+
+PREFIX tkg:  <http://tourismkg.at/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?label ?year (SUM(?stays) AS ?overnight_stays) (SUM(?arr) AS ?arrivals)
+WHERE {
+  BIND($region_iri AS ?r)
+  ?r rdfs:label ?label .
+  ?obs tkg:forRegion ?r ;
+       tkg:inYear    ?year ;
+       tkg:hasOvernightStays ?stays ;
+       tkg:hasArrivals       ?arr .
+}
+GROUP BY ?label ?year
+ORDER BY ?year
+
+
+# ── Q4: All GrowthHotspot regions ────────────────────────────────────────────
+#
+#  Returns regions with isGrowthHotspot = true, ordered by average annual stays.
+
+PREFIX tkg:  <http://tourismkg.at/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?region ?label (AVG(?stays) AS ?avg_annual_stays)
+WHERE {
+  ?region tkg:isGrowthHotspot ?v .
+  FILTER(STR(?v) = "true")
+  ?region rdfs:label ?label .
+  ?obs tkg:forRegion ?region ;
+       tkg:hasOvernightStays ?stays .
+}
+GROUP BY ?region ?label
+ORDER BY DESC(?avg_annual_stays)
+
+
+# ── Q5: Compare two regions (annual totals side-by-side) ─────────────────────
+#
+#  Parameters: $region_a, $region_b
+
+PREFIX tkg:  <http://tourismkg.at/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?year
+       (SUM(?stays_a) AS ?stays_a) (SUM(?arr_a) AS ?arrivals_a)
+       (SUM(?stays_b) AS ?stays_b) (SUM(?arr_b) AS ?arrivals_b)
+WHERE {
+  { ?obs_a tkg:forRegion $region_a ;
+           tkg:inYear ?year ;
+           tkg:hasOvernightStays ?stays_a ;
+           tkg:hasArrivals ?arr_a . }
+  { ?obs_b tkg:forRegion $region_b ;
+           tkg:inYear ?year ;
+           tkg:hasOvernightStays ?stays_b ;
+           tkg:hasArrivals ?arr_b . }
+}
+GROUP BY ?year
+ORDER BY ?year
+
+
+# ── Q6: All derived properties for one region (full profile) ─────────────────
+#
+#  Returns every tkg: property on the Region node — useful for /explain endpoint.
+#
+#  Parameters: $region_iri
+
+PREFIX tkg:  <http://tourismkg.at/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?property ?value
+WHERE {
+  BIND($region_iri AS ?r)
+  ?r ?property ?value .
+  FILTER(STRSTARTS(STR(?property), "http://tourismkg.at/ontology#"))
+}
+ORDER BY ?property
+
+
+# ── Q7: Monthly seasonality profile for one region (avg across years) ────────
+#
+#  Parameters: $region_iri
+
+PREFIX tkg:  <http://tourismkg.at/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?month (AVG(?stays) AS ?avg_stays) (AVG(?arr) AS ?avg_arrivals)
+WHERE {
+  BIND($region_iri AS ?r)
+  ?obs tkg:forRegion ?r ;
+       tkg:inMonth   ?month ;
+       tkg:hasOvernightStays ?stays ;
+       tkg:hasArrivals ?arr .
+}
+GROUP BY ?month
+ORDER BY ?month
+
+
+# ── Q8: Regions sharing a property value — e.g. same peak season ─────────────
+#
+#  Parameters: $property_name (e.g. "hasPeakSeason"), $property_value (e.g. "winter")
+
+PREFIX tkg:  <http://tourismkg.at/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?region ?label ?propValue
+WHERE {
+  ?region a tkg:Region ;
+          rdfs:label ?label .
+  ?region ?prop ?propValue .
+  FILTER(STRENDS(STR(?prop), $property_name))
+  FILTER(STR(?propValue) = $property_value)
+}
+ORDER BY ?label
