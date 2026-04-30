@@ -27,8 +27,8 @@ The project covers the full KG lifecycle: **creation → reasoning → evolution
 | **LO2** | Logical knowledge | ✅ **Exceed** | `rules/` — 5 rules, 24 derived triples, explanation traces, 11 unit tests |
 | **LO7** | KG Creation | ✅ **Exceed** | `etl/` — validated pipeline, mapping doc, 9 791 triples loaded |
 | **LO5** | KG Architecture | ✅ Done | `docs/architecture.png` — full pipeline diagram |
-| **LO9** | Real-world application | ✅ Done | `service/demo.ipynb` — 3 user stories, 12+ API/SPARQL calls |
-| **LO11** | Services | ✅ Done | `service/api.py` — 5 endpoints · `service/query_catalog.sparql` — 8 queries |
+| **LO9** | Real-world application | ✅ Done | `service/demo.ipynb` — 3 personas, 15+ API/SPARQL calls, domain insights per story |
+| **LO11** | Services | ✅ **Exceed** | `service/api.py` — 5 typed endpoints · 8 SPARQL queries · Pydantic models · Swagger UI · 3 user-story demo |
 | **LO1** | KG Embeddings | ✅ Done | `embeddings/` — TransE trained, top-5 per region, `tkg:isSimilarTo` in KG |
 | **LO12** | KG × ML × AI | ✅ Done | rules → embeddings: symbolic labels feed TransE, Jaccard sanity checks pass |
 | **LO6** | Scalable reasoning | ✅ Done | `docs/reasoning_strategy.md` — materialisation strategy, complexity analysis |
@@ -349,35 +349,115 @@ A SQL equivalent would require a JOIN across four intermediate tables; in the KG
 
 ## Service layer (LO11, LO9)
 
+The service layer exposes the KG through a SPARQL query catalog and a typed FastAPI REST API. Every endpoint is backed by a named SPARQL query; no business logic lives in the API — the KG does all the reasoning.
+
+### Design principles
+
+- **KG-first**: all derived facts (seasonality, growth hotspots, capacity pressure, similarity) are already materialised in Fuseki. The API only issues `SELECT` queries — no computation at request time.
+- **Typed contracts**: every endpoint returns a Pydantic model, so responses are validated and Swagger UI is generated automatically.
+- **Graceful fallback**: `/regions/{id}/similar` first looks for `tkg:isSimilarTo` links (from TransE embeddings); if none are found it falls back to rule-based similarity (same `hasPeakSeason` value) and tells the caller which path was taken.
+- **CORS + swagger**: the app includes `CORSMiddleware` and is fully browsable at `http://localhost:8000/docs`.
+
 ### SPARQL query catalog — `service/query_catalog.sparql`
 
-| # | Query | Parameters |
-|---|-------|-----------|
-| Q1 | Top-K regions by overnight stays | `$year`, `$month` (0 = full year), `$k` |
-| Q2 | "Why is region X seasonal?" — rule + evidence | `$region_iri` |
-| Q3 | Annual trend for one region | `$region_iri` |
-| Q4 | All GrowthHotspot regions | — |
-| Q5 | Side-by-side comparison of two regions | `$region_a`, `$region_b` |
-| Q6 | Full derived-property profile for one region | `$region_iri` |
-| Q7 | Monthly seasonality profile (avg across years) | `$region_iri` |
-| Q8 | All regions sharing a property value | `$property_name`, `$property_value` |
+Eight parameterised queries — each is a reusable named template injected by the API layer:
+
+| # | Query | What it answers | Parameters |
+|---|-------|----------------|-----------|
+| Q1a | Top-K regions — single month | Which regions had the most stays in a given month? | `$year`, `$month`, `$k` |
+| Q1b | Top-K regions — full year | Which regions led the year overall? | `$year`, `$k` |
+| Q2 | Rule explanation | Why is region X labelled seasonal / GrowthHotspot? | `$region_iri` |
+| Q3 | Annual trend | How have overnight stays changed year-on-year? | `$region_iri` |
+| Q4 | GrowthHotspot list | Which regions have ≥ 2 consecutive years of 10 %+ growth? | — |
+| Q5 | Two-region comparison | Side-by-side annual stays and arrivals for two regions | `$region_a`, `$region_b` |
+| Q6 | Full derived profile | All `tkg:` properties on a Region node | `$region_iri` |
+| Q7 | Monthly seasonality | Average stays per month across all years | `$region_iri` |
+| Q8 | Shared-property peers | Which regions share the same label value (e.g. `hasPeakSeason = winter`)? | `$property_name`, `$property_value` |
+
+Example — Q4 (finds growth hotspots directly from KG labels):
+```sparql
+SELECT ?region ?label (AVG(?stays) AS ?avg_annual_stays)
+WHERE {
+  ?region tkg:isGrowthHotspot ?v .
+  FILTER(STR(?v) = "true")
+  ?region rdfs:label ?label .
+  ?obs tkg:forRegion ?region ;
+       tkg:hasOvernightStays ?stays .
+}
+GROUP BY ?region ?label
+ORDER BY DESC(?avg_annual_stays)
+```
+```
+→ Vienna         avg 13.5M stays/year  (post-COVID recovery +164% in 2022)
+→ Salzburg       avg 27.3M stays/year  (consistent growth leader)
+→ Lower Austria  avg  6.2M stays/year  (steady suburban growth)
+```
+
+Example — Q8 (peer discovery from rule labels):
+```sparql
+SELECT ?region ?label ?propValue
+WHERE {
+  ?region a tkg:Region ; rdfs:label ?label .
+  ?region ?prop ?propValue .
+  FILTER(STRENDS(STR(?prop), "hasPeakSeason"))
+  FILTER(STR(?propValue) = "winter")
+}
+```
+```
+→ Tyrol · Salzburg · Vorarlberg  (the alpine winter-peak cluster)
+```
 
 ### FastAPI endpoints — `service/api.py`
 
 ```bash
 uvicorn service.api:app --reload --port 8000
-# → http://localhost:8000/docs
+# → http://localhost:8000/docs   (interactive Swagger UI)
 ```
 
-| Endpoint | Description | SPARQL |
-|----------|-------------|--------|
-| `GET /regions/top?year=&month=&k=` | Top-K regions by overnight stays | Q1 |
-| `GET /regions/{id}/explain` | All derived properties + trend | Q2 + Q6 |
-| `GET /regions/{id}/trend` | Annual time series 2010–2024 | Q3 |
-| `GET /regions/{id}/similar` | Similar regions (embedding / rule fallback) | Q8 |
-| `GET /regions` | Full KG profile for all 9 Bundesländer | — |
+| Endpoint | Pydantic model | SPARQL | Tags |
+|----------|---------------|--------|------|
+| `GET /regions/top?year=&month=&k=` | `list[RegionRank]` | Q1a / Q1b | Rankings |
+| `GET /regions/{id}/explain` | `ExplainResponse` | Q2 + Q6 | Explainability |
+| `GET /regions/{id}/trend` | `list[TrendPoint]` | Q3 | Analytics |
+| `GET /regions/{id}/similar` | `list[SimilarRegion]` | embedding / Q8 fallback | Similarity |
+| `GET /regions` | `list[dict]` | full scan | Catalogue |
 
-Example:
+**`/regions/{id}/explain`** is the most expressive endpoint — it combines two SPARQL queries (Q2 for rule evidence + Q6 for the full derived property set) into a single structured response:
+
+```bash
+curl http://localhost:8000/regions/w967/explain
+```
+```json
+{
+  "region": "region_w967",
+  "label": "Tyrol <AT33>",
+  "derived_properties": {
+    "hasCapacityPressure": "high",
+    "hasPeakSeason":       "winter",
+    "isSeasonalRegion":    "true"
+  },
+  "trend_summary": [
+    {"year": 2019, "overnight_stays": 49897145, "arrivals": 11200000},
+    {"year": 2020, "overnight_stays": 33205454, "arrivals":  7800000},
+    {"year": 2023, "overnight_stays": 48407048, "arrivals": 11100000},
+    {"year": 2024, "overnight_stays": 49169174, "arrivals": 11300000}
+  ]
+}
+```
+
+**`/regions/{id}/similar`** with embedding fallback:
+```bash
+curl http://localhost:8000/regions/w969/similar   # Vienna
+```
+```json
+[
+  {"region": "region_w964", "label": "Upper Austria", "note": "KG embedding similarity (TransE)"},
+  {"region": "region_w963", "label": "Lower Austria", "note": "KG embedding similarity (TransE)"},
+  {"region": "region_w966", "label": "Styria",        "note": "KG embedding similarity (TransE)"}
+]
+```
+
+**`/regions/top` with month filter:**
 ```bash
 curl "http://localhost:8000/regions/top?year=2023&month=7&k=3"
 ```
@@ -389,15 +469,32 @@ curl "http://localhost:8000/regions/top?year=2023&month=7&k=3"
 ]
 ```
 
+The `_region_iri()` helper normalises any of `w967`, `W96-7`, or a full IRI to the correct SPARQL term, so all endpoint formats are client-friendly.
+
 ### Demo notebook — `service/demo.ipynb`
 
-Three user stories, each using 3–5 API calls + direct SPARQL queries:
+Three end-to-end scenarios, each making 3–5 API or SPARQL calls and interpreting the results:
 
-| Story | Persona | Key questions answered |
-|-------|---------|----------------------|
-| 1 | **Regional Manager (Tyrol)** | Seasonal profile, peak demand, capacity pressure vs. competitors |
-| 2 | **National Analyst** | GrowthHotspot regions, what they share, COVID recovery trajectory |
-| 3 | **Urban Planner (Vienna)** | Monthly demand distribution, similar cities, length-of-stay insights |
+**Story 1 — Regional Manager (Tyrol)**
+- `GET /regions/w967/explain` → reads capacity pressure + peak season label
+- `GET /regions/w967/trend` → plots 2010–2024 annual trend, highlights COVID dip
+- Q7 (direct SPARQL) → monthly profile showing dual winter/summer peak
+- `GET /regions/top?year=2023&month=7` → locates Tyrol among July competitors
+- **Insight:** Tyrol's February peak is stronger than August despite the dual profile; the shoulder months (Apr–May, Oct–Nov) represent untapped capacity
+
+**Story 2 — National Analyst**
+- `GET /regions` → full profile for all 9 Bundesländer
+- Q4 (direct SPARQL) → retrieves GrowthHotspot regions from KG labels
+- Q5 (direct SPARQL) → annual comparison Salzburg vs. Vienna
+- Q8 (direct SPARQL) → finds all regions with `hasCapacityPressure = high`
+- **Insight:** All three GrowthHotspots also have high capacity pressure — post-COVID demand recovery hit infrastructure before supply could scale
+
+**Story 3 — Urban Planner (Vienna)**
+- `GET /regions/w969/explain` → Vienna tagged as GrowthHotspot + SummerPeak
+- `GET /regions/w969/similar` → embedding-based peers (Upper Austria, Lower Austria, Styria)
+- Q7 (direct SPARQL) → monthly profile shows shoulder-season (Apr–Jun) rather than peak-summer dominance
+- `GET /regions/w969/trend` → COVID recovery: −74 % in 2021, +164 % in 2022, +31 % in 2023
+- **Insight:** Vienna's short average stay (< 2.5 nights) means capacity pressure comes from throughput, not volume — different investment logic than alpine regions
 
 ---
 
