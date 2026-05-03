@@ -143,20 +143,22 @@ Project/
 
 | LO | Topic | Status | Key artifact |
 |----|-------|--------|--------------|
-| LO1 | KG Embeddings | Done | `embeddings/` — TransE trained, top-5 per region, `tkg:isSimilarTo` in KG |
+| LO1 | KG Embeddings | Done | `embeddings/` — TransE trained, top-5 per region, `tkg:isSimilarTo` in KG · [sanity\_checks.ipynb](Project/embeddings/sanity_checks.ipynb) |
 | LO2 | Logical knowledge | **Exceed** | `rules/` — 5 rules, 24 derived triples, explanation traces, 11 unit tests |
 | LO4 | Data model comparison | Done | `docs/data_model_comparison.md` — SQL vs. Property Graph vs. RDF |
 | LO5 | KG Architecture | Done | `docs/architecture.png` — full pipeline diagram |
-| LO6 | Scalable reasoning | Done | `docs/reasoning_strategy.md` — materialisation strategy, complexity analysis |
-| LO7 | KG Creation | **Exceed** | `etl/` — validated pipeline, mapping doc, 9 791 triples loaded |
-| LO8 | KG Evolution | Done | `evolution/update_kg.py` · `evolution/demo_evolution.ipynb` |
-| LO9 | Real-world application | Done | `service/demo.ipynb` — 3 personas, 15+ API/SPARQL calls, domain insights |
-| LO11 | Services | **Exceed** | `service/api.py` — 5 typed endpoints · 8 SPARQL queries · Pydantic models · Swagger UI |
-| LO12 | KG × ML × AI | Done | rules → embeddings: symbolic labels feed TransE, Jaccard sanity checks pass |
+| LO6 | Scalable reasoning | Done | `docs/reasoning_strategy.md` — materialisation strategy, complexity analysis · [demo\_evolution.ipynb](Project/evolution/demo_evolution.ipynb) |
+| LO7 | KG Creation | **Exceed** | `etl/` — validated pipeline, mapping doc, 9 791 triples loaded · [01\_data\_exploration.ipynb](Project/notebooks/01_data_exploration.ipynb) |
+| LO8 | KG Evolution | Done | `evolution/update_kg.py` — incremental update pipeline · [demo\_evolution.ipynb](Project/evolution/demo_evolution.ipynb) |
+| LO9 | Real-world application | Done | 3 personas, 15+ API/SPARQL calls, domain insights per story · [demo.ipynb](Project/service/demo.ipynb) |
+| LO11 | Services | **Exceed** | `service/api.py` — 5 typed endpoints · 8 SPARQL queries · Pydantic models · Swagger UI · [demo.ipynb](Project/service/demo.ipynb) |
+| LO12 | KG × ML × AI | Done | rules → embeddings: symbolic labels feed TransE, Jaccard sanity checks pass · [sanity\_checks.ipynb](Project/embeddings/sanity_checks.ipynb) |
 
 ---
 
 ## KG creation pipeline (LO7)
+
+Notebook: [`notebooks/01_data_exploration.ipynb`](Project/notebooks/01_data_exploration.ipynb)
 
 The ETL pipeline transforms two raw Statistik Austria datasets into a validated RDF Knowledge Graph loaded into Apache Jena Fuseki.
 
@@ -405,6 +407,8 @@ A SQL equivalent would require a JOIN across four intermediate tables; in the KG
 
 ## KG Embeddings and similarity (LO1, LO12)
 
+Notebook: [`embeddings/sanity_checks.ipynb`](Project/embeddings/sanity_checks.ipynb)
+
 ### Training — `embeddings/train_embeddings.py`
 
 A **TransE** model was trained on a symbolic triple corpus derived from the KG:
@@ -477,6 +481,8 @@ Check 3 (Jaccard ≥ 0.25) proves that **the embedding space is consistent with 
 ---
 
 ## Service layer (LO11, LO9)
+
+Notebook: [`service/demo.ipynb`](Project/service/demo.ipynb)
 
 The service layer exposes the KG through a SPARQL query catalog and a typed FastAPI REST API. No business logic lives in the API — the KG does all the reasoning.
 
@@ -595,6 +601,8 @@ Three end-to-end scenarios, each making 3–5 API or SPARQL calls:
 ---
 
 ## KG Evolution and reasoning strategy (LO8, LO6)
+
+Notebook: [`evolution/demo_evolution.ipynb`](Project/evolution/demo_evolution.ipynb)
 
 ### Incremental update pipeline — `evolution/update_kg.py`
 
