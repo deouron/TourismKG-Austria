@@ -33,7 +33,7 @@ The project covers the full KG lifecycle: **creation → reasoning → evolution
 | **LO12** | KG × ML × AI | ✅ Done | rules → embeddings: symbolic labels feed TransE, Jaccard sanity checks pass |
 | **LO6** | Scalable reasoning | ✅ Done | `docs/reasoning_strategy.md` — materialisation strategy, complexity analysis |
 | **LO8** | KG Evolution | ✅ Done | `evolution/update_kg.py` · `evolution/demo_evolution.ipynb` |
-| LO4 | Data model comparison | ○ planned | `docs/data_model_comparison.md` |
+| **LO4** | Data model comparison | ✅ Done | `docs/data_model_comparison.md` — SQL vs. Property Graph vs. RDF, concrete examples from TourismKG |
 
 ---
 
@@ -95,7 +95,7 @@ Project/
 │   ├── accommodation_share_2023.png           ✓  accommodation type distribution 2023
 │   ├── top_source_markets.png                 ✓  top-10 origin countries 2010–2024
 │   ├── reasoning_strategy.md                 ✓  materialisation strategy + complexity analysis (LO6)
-│   └── data_model_comparison.md               ○  RDF vs. Property Graph vs. Relational
+│   └── data_model_comparison.md               ✓  SQL vs. Property Graph vs. RDF — 6-section comparison (LO4)
 │
 ├── etl/
 │   ├── clean.py                               ✓  4 validation checks + cleaning + report
@@ -168,7 +168,7 @@ Project/
 | `evolution/sample_jan2024.csv` — demo data | ✓ | real Jan 2024 stats from Statistik Austria |
 | `evolution/demo_evolution.ipynb` — live update demo | ✓ | before/after triple counts, rule change log |
 | `docs/reasoning_strategy.md` — scalability design | ✓ | O(1) query via materialisation, LO6 |
-| Data model comparison doc | ○ planned | LO4 |
+| `docs/data_model_comparison.md` — SQL vs. Property Graph vs. RDF | ✓ | LO4 |
 
 ---
 
@@ -215,6 +215,34 @@ The system has six layers, each corresponding to one or more Learning Outcomes:
 | **Clients** (LO9) | `service/demo.ipynb` · `/docs` UI | 3 user stories, interactive Swagger docs |
 
 Key principle: **all layers communicate through Fuseki**. ETL, Rules Engine, and Embeddings only *write* triples; FastAPI only *reads* via SPARQL SELECT. This makes every component independently testable and replaceable.
+
+---
+
+## Data model comparison (LO4)
+
+Full analysis: `docs/data_model_comparison.md`
+
+The project compares three paradigms using the tourism data as a running example:
+
+| Criterion | Relational (SQL) | Property Graph (Neo4j) | RDF / OWL (Fuseki) |
+|-----------|-----------------|----------------------|-------------------|
+| Schema evolution | `ALTER TABLE` required | Flexible node properties | Open by default — new predicates at any time |
+| Multi-hop traversal | JOINs; verbose | Idiomatic (`*` paths) | Idiomatic (triple patterns) |
+| Derived fact provenance | No standard | Ad-hoc nodes | Materialisation pipeline (`apply_rules.py`) |
+| Rule-based reasoning | None | None | OWL / forward-chaining materialisation |
+| Global identity | No | No (internal IDs) | Yes — dereferenceable IRIs |
+| Incremental updates | `UPDATE` / `DELETE` rows | Node property update | `DELETE WHERE` + `INSERT DATA` on individual triples |
+| Aggregation syntax | Excellent (SQL) | Good (Cypher) | Adequate (SPARQL 1.1 `GROUP BY`) |
+
+**Why RDF was chosen for this project** (three decisive requirements):
+
+1. **Rule-derived labels as first-class facts.** The 24 derived triples from the rules engine are queryable via the same SPARQL SELECT as the base observations. In SQL they would be nullable columns in a wide table; provenance would be application-level code only.
+
+2. **Schema extensibility without migration.** New predicates (`tkg:isGrowthHotspot`, `tkg:isSimilarTo`) were added at each project stage without touching existing data. No `ALTER TABLE`, no node-property batch update.
+
+3. **Unified query surface.** ETL, rules, embeddings, the REST API, and the evolution pipeline all communicate through one protocol — SPARQL over HTTP to Fuseki. This is only possible because RDF provides a self-describing, standard data model.
+
+The relational model would have been faster for pure aggregation queries (Q1, Q3), but would have required four schema migrations as the project grew. The property graph would have made similarity traversal slightly more concise, but would have sacrificed schema openness and standard provenance support.
 
 ---
 
